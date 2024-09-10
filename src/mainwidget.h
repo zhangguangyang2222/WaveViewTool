@@ -20,6 +20,8 @@
 #include <QMimeData>
 #include <QSlider>
 #include "devicedriver.h"
+#include "ecgpaintwidget.h"
+#include "paramwidget.h"
 
 
 #define DEFAULT_GRID_NUMBER (16.0f)
@@ -37,53 +39,40 @@ class MainWidget : public QWidget
 public:
     MainWidget(QWidget *parent = nullptr);
     ~MainWidget();
-    const QVector<short> getEcgData() 
-    {
-        return m_ecgData;
-    }
 
 signals:
     void sendEcgData(QVector<short>);
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
-    void dragEnterEvent(QDragEnterEvent* event) override;
-    void dropEvent(QDropEvent* event) override;
-
 private slots:
-    void onProcessEcgData(const QVector<short> data);
-    void onStopReceiveEcg();
-    void drawNextPoint();
-    void onSetFlowSpeed(int);
-    void onSetViewSpan(int value);
-    //void loadData();
-    //void nextData();
     void onSetPortName();
-
+    void onOpenParamWidget();
+     
 private:
-    void onLoadEcgData(QString& fileName);
 
-    DeviceDriver* m_ecgModule;
+    DeviceDriver* m_ecgDriver;
     QThread* m_ecgThread;
 
     QFile file;
     QTextStream in;
-    QVector<short> m_ecgData;
     int maxValue = 0;
     bool isSerialOpen;
     QPushButton* m_startReceive;
     QPushButton* connectButton;
     QPushButton* disconnectButton;
+    QPushButton* configParamButton;
     QComboBox* comBox;
-    QTimer* m_drawTimer;
     int m_drawIndex = 0; // 当前绘制的索引
-    QSlider* m_ecgFlowSpeed;
-    QSlider* m_voltageRange;
-    QSlider* m_saveSwitch;
-    QLabel* m_countLabel;
 
     QVector<short> passEcgData;
-
-    QSlider* m_viewSpanEdit;
     int m_scaleValue = 5;
+
+
+    int m_currentPaintIndex;                // 当前绘制的索引（蛇头的位置）
+    QPixmap m_passBuffer;                  // 缓存波形的绘制结果
+    int m_bufferOffset;                // 用于保存蛇头在缓冲区中的位置
+    int m_lastDrawnX;                  // 记录上次蛇头绘制的X坐标
+    QTimer* timer;                   // 定时器用于触发绘图更新
+
+    EcgPaintWidget* m_ecgPaintWidget;
+    ParamWidget* m_paramWidget;
 };

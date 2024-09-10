@@ -92,11 +92,18 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\paramwidget.cpp" />
+    <ClCompile Include="src\ecgpaintwidget.cpp" />
     <ClCompile Include="src\devicedriver.cpp" />
     <QtRcc Include="mainwidget.qrc" />
     <QtUic Include="mainwidget.ui" />
     <QtMoc Include="src\mainwidget.h" />
-    <ClCompile Include="src\mainwidget.cpp" />
+    <ClCompile Include="src\mainwidget.cpp">
+      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
+      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
+      <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Release|x64'">input</DynamicSource>
+      <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(Filename).moc</QtMocFileName>
+    </ClCompile>
     <ClCompile Include="src\main.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(Filename).moc</QtMocFileName>
@@ -106,6 +113,12 @@
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="src\devicedriver.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="src\ecgpaintwidget.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="src\paramwidget.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
