@@ -55,5 +55,7 @@ private:
     bool m_headerChecked =false;
     QString m_portName;
     bool m_saveStatus = false;
+    QThread* m_thread;
+
 };
 

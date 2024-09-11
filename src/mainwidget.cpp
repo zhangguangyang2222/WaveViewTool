@@ -2,23 +2,19 @@
 #include <QApplication>
 #include <QDesktopWidget>
 #include <QDebug>
-#include <QFileDialog>
 #include <QHBoxLayout>
-#include "windows.h"
 
 MainWidget::MainWidget(QWidget *parent)
     : QWidget(parent)
 {
     setAcceptDrops(true);
-    m_ecgPaintWidget = new EcgPaintWidget();
+    m_ecgPaintWidget = new EcgPaintWidget(this);
     m_ecgPaintWidget->show();
     m_paramWidget = NULL;
     //setStyleSheet("background-color: black");
     /*********************************************************************************/
     this->setWindowTitle("实时心电数据");
     qDebug("mainthread, current thread: %p", QThread::currentThread());
-    isSerialOpen = false;
-    passEcgData.clear();
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
     this->resize(screenGeometry.width() * 0.98, screenGeometry.height() * 0.86);
@@ -60,16 +56,10 @@ MainWidget::MainWidget(QWidget *parent)
     vlayout->addSpacing(20);
     this->setLayout(vlayout);
 
-    m_ecgThread = new QThread();
-    m_ecgDriver->moveToThread(m_ecgThread);
-
-    connect(m_ecgThread, &QThread::finished, this, &QObject::deleteLater);
     connect(connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
     connect(connectButton, &QPushButton::clicked, this, &MainWidget::onSetPortName);
     connect(disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
     connect(m_startReceive, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onStartReceive);
-    
-    m_ecgThread->start();
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
     connect(m_ecgDriver, &DeviceDriver::ecgStopGenerate, m_ecgPaintWidget, &EcgPaintWidget::onStopReceiveEcg);
@@ -82,8 +72,11 @@ MainWidget::MainWidget(QWidget *parent)
 
 MainWidget::~MainWidget()
 {
-    m_ecgDriver->closeSerialPort();
-    m_ecgThread->quit();
+    if (m_ecgDriver)
+    {
+        delete m_ecgDriver;
+        m_ecgDriver = NULL;
+    }
 }
 
 void MainWidget::onOpenParamWidget()
@@ -91,7 +84,7 @@ void MainWidget::onOpenParamWidget()
     if (NULL == m_paramWidget)
     {
         m_paramWidget = new ParamWidget();
-        connect(m_paramWidget, &ParamWidget::saveSwitchChanged, m_ecgPaintWidget, &EcgPaintWidget::onSaveSwitchChanged);
+        connect(m_paramWidget, &ParamWidget::saveSwitchChanged, m_ecgDriver, &DeviceDriver::onSetSaveStatus);
         connect(m_paramWidget, &ParamWidget::voltageRangeChanged, m_ecgPaintWidget, &EcgPaintWidget::onVoltageRangeChanged);
         connect(m_paramWidget, &ParamWidget::viewSpanNumberChanged, m_ecgPaintWidget, &EcgPaintWidget::onViewSpanNumberChanged);
         connect(m_paramWidget, &ParamWidget::flowSpeedChanged, m_ecgPaintWidget, &EcgPaintWidget::onFlowSpeedChanged);

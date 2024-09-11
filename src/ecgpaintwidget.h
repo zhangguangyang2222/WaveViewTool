@@ -1,14 +1,7 @@
 #pragma once
 
 #include <QtWidgets/QWidget>
-#include <QTextStream>
-#include <QStringList>
-#include <QTime>
-#include <QThread>
 #include <QTimer>
-#include <QFile>
-#include <QTextStream>
-#include <QDateTime>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
@@ -39,7 +32,6 @@ public slots:
     void onProcessEcgData(const QVector<short> data);
     void onStopReceiveEcg();
     void onResetReceive();
-    void onSaveSwitchChanged(int);
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
@@ -61,7 +53,6 @@ private:
     void onLoadEcgData(QString& fileName);
 
     DeviceDriver* m_ecgDriver;
-    QThread* m_ecgThread;
     QFile file;
     QTextStream in;
     QVector<short> m_ecgData;

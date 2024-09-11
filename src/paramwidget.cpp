@@ -1,40 +1,43 @@
 #include "paramwidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <QSettings>
 
 ParamWidget::ParamWidget(QWidget* parent)
     :QDialog(parent)
 {
+    EcgParam ecgParam = ParamWidget::getEcgParam();
+
     setAttribute(Qt::WA_DeleteOnClose);
     setFixedSize(320, 340);
     m_ecgFlowSpeed = new QSlider(Qt::Horizontal);
     m_ecgFlowSpeed->setMaximumWidth(200);
     m_ecgFlowSpeed->setMinimum(5);
     m_ecgFlowSpeed->setMaximum(1004);
-    m_ecgFlowSpeed->setValue(900);
+    m_ecgFlowSpeed->setValue(ecgParam.ecg_flow_speed);
 
     m_voltageRange = new QSlider(Qt::Horizontal);
     m_voltageRange->setMaximumWidth(200);
     m_voltageRange->setMinimum(1);
     m_voltageRange->setMaximum(20);
-    m_voltageRange->setValue(2);
+    m_voltageRange->setValue(ecgParam.voltage_range);
 
     m_viewSpanNumber = new QSlider(Qt::Horizontal);
     m_viewSpanNumber->setMaximumWidth(200);
     m_viewSpanNumber->setMinimum(100);
     m_viewSpanNumber->setMaximum(1800);
-    m_viewSpanNumber->setValue(1500);
+    m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
     m_saveSwitch = new QSlider(Qt::Horizontal);
     m_saveSwitch->setMaximumWidth(40);
     m_saveSwitch->setMinimum(0);
     m_saveSwitch->setMaximum(1);
-    m_saveSwitch->setValue(0);
+    m_saveSwitch->setValue(ecgParam.save_switch);
 
-    m_ecgFlowSpeedLabel = new QLabel(QString::number(m_ecgFlowSpeed->value()));
-    m_voltageRangeLabel = new QLabel(QString::number(m_voltageRange->value()));
-    m_saveSwitchLabel = new QLabel(m_saveSwitch->value() ? "开" : "关");
-    m_viewSpanNumberLabel = new QLabel(QString::number(m_viewSpanNumber->value()));
+    m_ecgFlowSpeedLabel = new QLabel(QString::number(ecgParam.ecg_flow_speed));
+    m_voltageRangeLabel = new QLabel(QString::number(ecgParam.voltage_range));
+    m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
+    m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
 
     m_saveParamButton = new QPushButton("保存");
 
@@ -82,8 +85,11 @@ ParamWidget::ParamWidget(QWidget* parent)
 
 void ParamWidget::onWriteParamToFile()
 {
-    QString configFilePath = "./resources/config/clientcpp.ini";
-    //QSettings settings(configFilePath, QSettings::IniFormat);
+    QSettings settings(INI_CONFIG_FILENAME, QSettings::IniFormat);
+    settings.setValue("EcgParam/ecg_flow_speed", QString::number(m_ecgFlowSpeed->value()));
+    settings.setValue("EcgParam/voltage_range", QString::number(m_voltageRange->value()));
+    settings.setValue("EcgParam/save_switch", QString::number(m_saveSwitch->value()));
+    settings.setValue("EcgParam/view_span_number", QString::number(m_viewSpanNumber->value()));
 }
 
 void ParamWidget::onSetFlowSpeed(int value)
@@ -109,4 +115,15 @@ void ParamWidget::onSetSaveStatus(int value)
     QString zhString = value ? "开" : "关";
     m_saveSwitchLabel->setText(zhString);
     emit saveSwitchChanged(value);
+}
+
+EcgParam ParamWidget::s_ecgParam;
+EcgParam& ParamWidget::getEcgParam()
+{
+    QSettings settings(INI_CONFIG_FILENAME, QSettings::IniFormat);
+    s_ecgParam.ecg_flow_speed = settings.value("EcgParam/ecg_flow_speed").toString().toInt();
+    s_ecgParam.voltage_range = settings.value("EcgParam/voltage_range").toString().toInt();
+    s_ecgParam.save_switch = settings.value("EcgParam/save_switch").toString().toInt();
+    s_ecgParam.view_span_number = settings.value("EcgParam/view_span_number").toString().toInt();
+    return s_ecgParam;
 }

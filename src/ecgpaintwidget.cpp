@@ -3,9 +3,7 @@
 #include <QDesktopWidget>
 #include <QDebug>
 #include <QFileDialog>
-#include "windows.h"
-#include <QTextEdit>
-#include <QVBoxLayout>
+#include "paramwidget.h"
 
 EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0)
@@ -13,14 +11,15 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     setAcceptDrops(true);
     m_drawTimer = new QTimer(this);
     m_drawTimer->setInterval(1005 - 900);
+    EcgParam ecgParam = ParamWidget::getEcgParam();
+    m_flowSpeedValue = ecgParam.ecg_flow_speed;
+    m_voltageRangeValue = ecgParam.voltage_range;
+    m_viewSpanNumberValue = ecgParam.view_span_number;
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::updateWaveform);
 }
 
 EcgPaintWidget::~EcgPaintWidget()
 {
-    m_ecgDriver->closeSerialPort();
-    m_ecgThread->quit();
-
     if (m_drawTimer)
     {
         if (m_drawTimer->isActive())
@@ -42,11 +41,6 @@ void EcgPaintWidget::onSetViewSpan(int value)
 {
     m_drawIndex = 0;
     repaint();
-}
-
-void EcgPaintWidget::onSaveSwitchChanged(int value)
-{
-    m_saveSwitchValue = value;
 }
 
 void EcgPaintWidget::onVoltageRangeChanged(int value)

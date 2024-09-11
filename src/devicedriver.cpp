@@ -1,22 +1,43 @@
 #include "devicedriver.h"
-#include <QApplication>
-#include <QDesktopWidget>
 #include <QDebug>
 #include <QFileDialog>
-#include <QHBoxLayout>
 #include "windows.h"
+#include "paramwidget.h"
 
 DeviceDriver::DeviceDriver()
 {
     m_serialPort = NULL;
+    EcgParam ecgParam = ParamWidget::getEcgParam();
+    m_saveStatus = ecgParam.save_switch;
+
+    m_serialPort = new QSerialPort();
+    connect(m_serialPort, &QSerialPort::readyRead, this, &DeviceDriver::readData);
+
+    m_thread = new QThread();
+    this->moveToThread(m_thread);
+    m_serialPort->moveToThread(m_thread);
+    m_thread->start();
 }
 
 DeviceDriver::~DeviceDriver()
 {
-    if (m_serialPort)
+    if (NULL != m_serialPort)
     {
+        closeSerialPort();
         delete m_serialPort;
-        m_serialPort = nullptr;
+        m_serialPort = NULL;
+    }
+
+    if (NULL != m_thread)
+    {
+        if (m_thread->isRunning())
+        {
+            m_thread->quit();
+            m_thread->wait();
+        }
+
+        delete m_thread;
+        m_thread = NULL;
     }
 }
 
@@ -27,9 +48,6 @@ void DeviceDriver::setPortName(QString portName)
 
 void DeviceDriver::openSerialPort()
 {
-    m_serialPort = new QSerialPort();
-    closeSerialPort();
-
     qDebug("openSerialPort enter, current thread: %p", QThread::currentThread());
 
     m_serialPort->setPortName(m_portName);
@@ -46,9 +64,7 @@ void DeviceDriver::openSerialPort()
     }
 
     isSerialOpen = true;
-    connect(m_serialPort, &QSerialPort::readyRead, this, &DeviceDriver::readData);
     qDebug("success to open serial port");
-    //onStartReceive();
 }
 
 void DeviceDriver::onStartReceive()
