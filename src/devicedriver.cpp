@@ -4,6 +4,11 @@
 #include "windows.h"
 #include "paramwidget.h"
 
+const unsigned char startCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
+const unsigned char stopCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0xFF, 0x13, 0x0F };
+unsigned char setLevelCmd[8] = { 0x0A, 0x06, 0x03, 0x0a, 0x08, 0x00, 0x22, 0x0F };
+unsigned char stopNoticeCmd[7] = { 0x0A, 0x09, 0x02, 0x00, 0xff, 0x14, 0x0F };
+
 DeviceDriver::DeviceDriver()
 {
     m_serialPort = NULL;
@@ -74,25 +79,11 @@ void DeviceDriver::onStartReceive()
     
     if (m_serialPort->isOpen())
     {
+        m_ecgWork = true;
         m_serialPort->clear();
-        // 发送开始采集指令
-        byte buf1[7] = { 0 };
-        int i = 0;
-        buf1[i++] = 0x0A;
-        buf1[i++] = 0x08;
-        buf1[i++] = 0x02;
-        buf1[i++] = 0x00;
-        buf1[i++] = 0x01;
-        buf1[i++] = 0x15;
-        buf1[i++] = 0x0f;
-
-        QByteArray qba1((char*)buf1, i);
+        QByteArray qba1(reinterpret_cast<const char*>(startCmd), sizeof(startCmd));
         int writeBytesCount = m_serialPort->write(qba1);
-        if (0 > writeBytesCount)
-        {
-            qCritical("sendToMotorCenterZero serial port write fail");
-        }
-        //qDebug() << "writeBytesCount: " << writeBytesCount;
+        qDebug() << "writeBytesCount: " << writeBytesCount;
     }
     else
     {
@@ -119,84 +110,101 @@ void DeviceDriver::closeSerialPort()
 
 void DeviceDriver::readData()
 {
-    if (isSerialOpen)
+    if (!m_ecgWork)
     {
-        if (!m_headerChecked)
-        {
-            // 读取前6个字节
-            QByteArray header = m_serialPort->read(6);
-            // 检查是否匹配预期的头部
-            if (header.size() == 6 &&
-                header.at(0) == 0x0a &&
-                header.at(1) == 0x08 &&
-                header.at(2) == 0x01 &&
-                header.at(3) == 0x01 &&
-                header.at(4) == 0x14 &&
-                header.at(5) == 0x0f)
-            {
-                // 头部匹配，可以开始接收心电数据
-                m_headerChecked = true;
-            }
-            else
-            {
-                // 头部不匹配，可能需要处理错误情况
-                return;
-            }
-        }
+        m_serialPort->readAll();
+        return;
+    }
+    QByteArray rcvdata;
 
-        // 已经确认了头部，可以开始处理心电数据
-        //QByteArray rcvdata = m_serialPort->readAll();
-        QByteArray rcvdata;
-        if (m_serialPort->waitForReadyRead(1000)) // 1秒超时
+    while (m_serialPort->bytesAvailable())
+    {
+        rcvdata.append(m_serialPort->readAll());
+
+        if (m_isSetEcgLevel)
         {
-            if (m_serialPort->bytesAvailable() > 0)
+            if (rcvdata.size() == 12 &&
+                rcvdata.at(0) == 0x0a &&
+                rcvdata.at(1) == 0x06 &&
+                rcvdata.at(2) == 0x07 &&
+                rcvdata.at(3) == setLevelCmd[3] &&
+                rcvdata.at(4) == m_level &&
+                static_cast<unsigned char>(rcvdata.at(10)) == (static_cast<unsigned char>(rcvdata.at(0) + \
+                    rcvdata.at(1) + \
+                    rcvdata.at(2) + \
+                    rcvdata.at(3) + \
+                    rcvdata.at(4) + \
+                    rcvdata.at(5) + \
+                    rcvdata.at(6) + \
+                    rcvdata.at(7) + \
+                    rcvdata.at(8) + \
+                    rcvdata.at(9)) & 0xff) &&
+                rcvdata.at(11) == 0x0f)
             {
-                rcvdata = m_serialPort->readAll();
-                // 处理接收到的数据
+                qDebug() << "Receive Ecg Reply ...";
             }
-            else
+            else if (rcvdata.size() == 10 &&
+                rcvdata.at(0) == 0x0a &&
+                rcvdata.at(1) == 0x07 &&
+                rcvdata.at(2) == 0x05 &&
+                static_cast<unsigned char>(rcvdata.at(8)) == (static_cast<unsigned char>(rcvdata.at(0) + \
+                    rcvdata.at(1) + \
+                    rcvdata.at(2) + \
+                    rcvdata.at(3) + \
+                    rcvdata.at(4) + \
+                    rcvdata.at(5) + \
+                    rcvdata.at(6) + \
+                    rcvdata.at(7)) & 0xff) &&
+                rcvdata.at(9) == 0x0f)
             {
-                qDebug() << "read no data!";
-                return;
+                qDebug() << "Single Lead Ecg Device Notice To Capture Image";
             }
         }
         else
         {
-            // 等待超时
-            qDebug() << "read timeout!";
-            emit ecgStopGenerate();
-        }
-
-        //qDebug() << "rcvdata size: " << rcvdata.size();
-        // 按照每两个字节为一组，组成十六进制数
-        for (int i = 0; i < rcvdata.size() - 1; i += 2)
-        {
-            unsigned char high = (unsigned char)rcvdata.at(i);
-            unsigned char low = (unsigned char)rcvdata.at(i+1);
-            short value = (high << 8) | low;
-            //qDebug() << "value:" << value;
-
-            m_ecgData.append(value);
-
-            //if (m_ecgData.size() % 2 == 0)
+            if (!m_ecgWork)
             {
-                // 刷新绘图
-                //repaint();
+                onStartReceive();
+            }
+            else
+            {
+                // 接收前面一段参考数据
+                if (!m_startHeaderChecked)
+                {
+                    if (rcvdata.at(0) == 0x0a &&
+                        rcvdata.at(1) == 0x08 &&
+                        rcvdata.at(2) == 0x01 &&
+                        rcvdata.at(3) == 0x01 &&
+                        rcvdata.at(4) == 0x14 &&
+                        rcvdata.at(5) == 0x0f)
+                    {
+                        m_startHeaderChecked = true;
+                        continue;
+                    }
+                    else
+                    {
+                        qCritical() << "Check reply failed!, Restart!" << rcvdata.toHex();
+                        continue;
+                    }
+                }
+
+                for (int i = 0; i < rcvdata.size() - 1; i += 2)
+                {
+                    unsigned char high = (unsigned char)rcvdata.at(i);
+                    unsigned char low = (unsigned char)rcvdata.at(i + 1);
+                    short value = (high << 8) | low;
+                    m_ecgData.append(value);
+                }
+
+                emit haveEcgDataInSerialPort(m_ecgData);
+                if (m_saveStatus)
+                {
+                    writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                }
+                m_ecgData.clear();
 
             }
         }
-
-        emit haveEcgDataInSerialPort(m_ecgData);
-        if(m_saveStatus)
-        writeECGDataToFile("./ecg_data.txt", m_ecgData);
-        //Sleep(100);
-        m_ecgData.clear();
-
-        // 刷新绘图或者其他处理
-        //for (short value : m_ecgData)
-        //{
-        //    qDebug() << "Received value:" << value;
-        //}
     }
 }
 
@@ -227,4 +235,44 @@ void DeviceDriver::onSetSaveStatus(int value)
     m_saveStatus = value;
 }
 
+void DeviceDriver::onSetEcgParam(int mixEcgData)
+{
+    byte ampParam = (mixEcgData >> 16) & 0xff;
+    byte level = (mixEcgData >> 8) & 0xff;
+    byte timerInterval = mixEcgData & 0xff;
+    
+    m_ampParam = ampParam;
+    m_level = level;
+    m_timerInterval = timerInterval;
+    qInfo("startEcg enter, m_ampParam:%d m_level:%d m_timerInterval:%d\n", m_ampParam, m_level, m_timerInterval);
+    openSerialPort();
+    sendEcgLevel();
+}
 
+void DeviceDriver::sendEcgLevel()
+{
+    qInfo("onSetEcgLevel enter, value: %d", m_level);
+
+    int writeBytesCount = 0;
+
+    setLevelCmd[3] = m_timerInterval;
+    setLevelCmd[4] = m_level;
+    setLevelCmd[5] = m_ampParam;
+    setLevelCmd[6] = setLevelCmd[0] + setLevelCmd[1] + setLevelCmd[2] + setLevelCmd[3] + setLevelCmd[4] + setLevelCmd[5];
+    for (int i = 0; i < sizeof(setLevelCmd); i++)
+        qDebug() << hex << setLevelCmd[i];
+    QByteArray qba1(reinterpret_cast<const char*>(setLevelCmd), sizeof(setLevelCmd));
+    if (m_serialPort && m_serialPort->isOpen())
+    {
+        writeBytesCount = m_serialPort->write(qba1);
+        if (0 > writeBytesCount)
+        {
+            qCritical("serial port write fail");
+        }
+        else
+        {
+            m_isSetEcgLevel = true;
+            m_ecgWork = true;
+        }
+    }
+}

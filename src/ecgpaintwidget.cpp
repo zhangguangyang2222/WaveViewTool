@@ -168,6 +168,9 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
 
+    int timeMsPerGridX = 400.0;
+    int voltageMvPerGridY = 100.0;
+
     if (m_ecgData.empty())
     {
         return;
@@ -194,14 +197,14 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine); // 灰色虚线
     painter.setPen(gridPen);
 
-    // 直接使用 m_viewSpanNumberValue 计算横轴网格间隔，每40ms一格
-    int timeGridSpacing = static_cast<int>(40.0 / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
+    // 直接使用 m_viewSpanNumberValue 计算横轴网格间隔，每400ms一格
+    int timeGridSpacing = static_cast<int>(timeMsPerGridX / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
     for (int x = 0; x < width; x += timeGridSpacing) {
         painter.drawLine(x, 0, x, height);
     }
 
-    // 绘制竖轴网格，50mv一格
-    double voltageGridSpacing = 50.0 * scaleFactor;
+    // 绘制竖轴网格，100mv一格
+    double voltageGridSpacing = voltageMvPerGridY * scaleFactor;
     for (double y = centerY; y > 0; y -= voltageGridSpacing) {
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
     }
@@ -235,6 +238,22 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     m_lastDrawnX = x2;
     m_currentPaintIndex = nextIndex;
+
+    // 设置字体
+    QFont font = painter.font();
+    font.setPointSize(14);  // 设置字体大小
+    font.setWeight(QFont::Bold);  // 设置文字为粗体
+    painter.setFont(font);
+
+    // 设置电压文字颜色
+    QPen ytextPen(QColor(2, 225, 215));
+    painter.setPen(ytextPen);
+    painter.drawText(width * 0.8, height - 15, "电压: " + QString::number(voltageMvPerGridY) + "mv");
+
+    // 设置时间文字颜色
+    QPen xtextPen(QColor(255, 255, 255));
+    painter.setPen(xtextPen);
+    painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(timeMsPerGridX) + "ms");
 
     // 当蛇头走到最右边时，回到最左边
     if (m_lastDrawnX >= width - 1)

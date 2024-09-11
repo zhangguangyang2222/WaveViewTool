@@ -7,15 +7,6 @@
 #include <QMimeData>
 #include "devicedriver.h"
 
-
-#define DEFAULT_GRID_NUMBER (16.0f)
-#define WINDOW_HEIGHT_SCALE (0.9f)
-#define ECG_MV_MAP_TO_PIXEL (100.0f)
-#define PEAK_THRESHOLD (500)
-#define MIN_PEAK_DISTANCE (100)
-#define ECG_UPDATE_NUMBER (10)
-#define RISING_WAVE_CHECK_THRESHOLD (700)
-
 class EcgPaintWidget : public QWidget
 {
     Q_OBJECT

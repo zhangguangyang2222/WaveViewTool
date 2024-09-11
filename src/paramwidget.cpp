@@ -24,8 +24,8 @@ ParamWidget::ParamWidget(QWidget* parent)
 
     m_viewSpanNumber = new QSlider(Qt::Horizontal);
     m_viewSpanNumber->setMaximumWidth(200);
-    m_viewSpanNumber->setMinimum(100);
-    m_viewSpanNumber->setMaximum(1800);
+    m_viewSpanNumber->setMinimum(1000);
+    m_viewSpanNumber->setMaximum(3000);
     m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
     m_saveSwitch = new QSlider(Qt::Horizontal);
@@ -40,6 +40,66 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
 
     m_saveParamButton = new QPushButton("保存");
+
+    const int comboxWidth = 60;
+    m_ecgSampleLevelLabel = new QLabel();
+    m_ecgDeviceTimerIntervalLabel = new QLabel();
+
+    m_ecgSampleLevelComboBox = new QComboBox();
+
+    int i = 0;
+    for (i = 0; i < 10; i++)
+    {
+        m_ecgSampleLevelComboBox->addItem(QString::number(i + 1));
+    }
+
+    int ecg_sample_level = ecgParam.ecg_sample_level;
+    if (ecg_sample_level > 0 && ecg_sample_level < 11)
+    {
+        m_ecgSampleLevelComboBox->setCurrentText(QString::number(ecg_sample_level));
+    }
+    m_ecgSampleLevelComboBox->setFixedWidth(comboxWidth);
+
+    m_ecgDeviceTimerIntervalComboBox = new QComboBox();
+    for (i = 0; i < 10; i++)
+    {
+        m_ecgDeviceTimerIntervalComboBox->addItem(QString::number(i + 1));
+    }
+    int ecg_device_delay_parameter = ecgParam.ecg_device_timer_interval;
+    if (ecg_device_delay_parameter > 0 && ecg_device_delay_parameter < 11)
+    {
+        m_ecgDeviceTimerIntervalComboBox->setCurrentText(QString::number(ecg_device_delay_parameter));
+    }
+
+    m_ecgDeviceTimerIntervalComboBox->setFixedWidth(comboxWidth);
+
+    m_ecgAmpParamComboBox = new QComboBox();
+
+    for (i = 0; i < 8; i++)
+    {
+        m_ecgAmpParamComboBox->addItem(QString::number(i));
+    }
+
+    int ecg_amp_parameter = ecgParam.ecg_amp_param;
+    if (ecg_amp_parameter >= 0 && ecg_amp_parameter < 8)
+    {
+        m_ecgAmpParamComboBox->setCurrentText(QString::number(ecg_amp_parameter));
+    }
+
+    m_ecgAmpParamComboBox->setFixedWidth(comboxWidth);
+
+
+    QHBoxLayout* ecgSampleLeveLayout = new QHBoxLayout();
+    ecgSampleLeveLayout->addWidget(new QLabel("电生理采样档位："));
+    ecgSampleLeveLayout->addWidget(m_ecgSampleLevelComboBox);
+
+    QHBoxLayout* ecgDeviceTimerIntervalLayout = new QHBoxLayout();
+    ecgDeviceTimerIntervalLayout->addWidget(new QLabel("心电设备延时参数："));
+    ecgDeviceTimerIntervalLayout->addWidget(m_ecgDeviceTimerIntervalComboBox);
+
+    QHBoxLayout* ecgAmpParamLayout = new QHBoxLayout();
+    ecgAmpParamLayout->addWidget(new QLabel("心电信号放大参数："));
+    ecgAmpParamLayout->addWidget(m_ecgAmpParamComboBox);
 
     QVBoxLayout* vlayout = new QVBoxLayout();
     //vlayout->addSpacing(30);
@@ -71,6 +131,9 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(ecgFlowSpeedLayout);
     vlayout->addLayout(m_voltageRangeLayout);
     vlayout->addLayout(m_saveSwitchLayout);
+    vlayout->addLayout(ecgSampleLeveLayout);
+    vlayout->addLayout(ecgDeviceTimerIntervalLayout);
+    vlayout->addLayout(ecgAmpParamLayout);
     vlayout->addSpacing(20);
     vlayout->addLayout(m_saveParamLayout);
     vlayout->addSpacing(10);
@@ -81,6 +144,8 @@ ParamWidget::ParamWidget(QWidget* parent)
     connect(m_voltageRange, &QSlider::valueChanged, this, &ParamWidget::onSetVoltageRange);
     connect(m_saveSwitch, &QSlider::valueChanged, this, &ParamWidget::onSetSaveStatus);
     connect(m_saveParamButton, &QPushButton::clicked, this, &ParamWidget::onWriteParamToFile);
+
+    setStyleSheet("QComboBox{min-width: 80px;}");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -90,6 +155,16 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/voltage_range", QString::number(m_voltageRange->value()));
     settings.setValue("EcgParam/save_switch", QString::number(m_saveSwitch->value()));
     settings.setValue("EcgParam/view_span_number", QString::number(m_viewSpanNumber->value()));
+    settings.setValue("EcgParam/ecg_sample_level", m_ecgSampleLevelComboBox->currentText());
+    settings.setValue("EcgParam/ecg_device_timer_interval", m_ecgDeviceTimerIntervalComboBox->currentText());
+    settings.setValue("EcgParam/ecg_amp_param", m_ecgAmpParamComboBox->currentText());
+
+    qDebug("emit startEcgCapture ...");
+    int ecgMixData = 0;
+    ecgMixData |= (m_ecgAmpParamComboBox->currentText().toInt() << 16);
+    ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toInt() << 8);
+    ecgMixData |= (m_ecgDeviceTimerIntervalComboBox->currentText().toInt());
+    emit startEcgCapture(ecgMixData);
 }
 
 void ParamWidget::onSetFlowSpeed(int value)
@@ -117,6 +192,7 @@ void ParamWidget::onSetSaveStatus(int value)
     emit saveSwitchChanged(value);
 }
 
+
 EcgParam ParamWidget::s_ecgParam;
 EcgParam& ParamWidget::getEcgParam()
 {
@@ -125,5 +201,9 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.voltage_range = settings.value("EcgParam/voltage_range").toString().toInt();
     s_ecgParam.save_switch = settings.value("EcgParam/save_switch").toString().toInt();
     s_ecgParam.view_span_number = settings.value("EcgParam/view_span_number").toString().toInt();
+    s_ecgParam.ecg_sample_level = settings.value("EcgParam/ecg_sample_level").toString().toInt();
+    s_ecgParam.ecg_device_timer_interval = settings.value("EcgParam/ecg_device_timer_interval").toString().toInt();
+    s_ecgParam.ecg_amp_param = settings.value("EcgParam/ecg_amp_param").toString().toInt();
+    
     return s_ecgParam;
 }

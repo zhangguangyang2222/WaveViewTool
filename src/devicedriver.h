@@ -30,6 +30,7 @@ public slots:
     void setPortName(QString portName);
     void onStartReceive();
     void onSetSaveStatus(int);
+    void onSetEcgParam(int mixEcgData);
 
 signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
@@ -41,6 +42,7 @@ private slots:
 
 private:
     void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
+    void sendEcgLevel();
 
     QFile file;
     QTextStream in;
@@ -57,5 +59,11 @@ private:
     bool m_saveStatus = false;
     QThread* m_thread;
 
+    int             m_level;
+    int             m_ampParam;
+    int             m_timerInterval;
+    bool m_isSetEcgLevel = false;
+    bool m_ecgWork = false;
+    bool m_startHeaderChecked = false;
 };
 
