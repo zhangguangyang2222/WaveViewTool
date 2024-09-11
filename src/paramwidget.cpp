@@ -12,8 +12,8 @@ ParamWidget::ParamWidget(QWidget* parent)
     setFixedSize(320, 340);
     m_ecgFlowSpeed = new QSlider(Qt::Horizontal);
     m_ecgFlowSpeed->setMaximumWidth(200);
-    m_ecgFlowSpeed->setMinimum(5);
-    m_ecgFlowSpeed->setMaximum(1004);
+    m_ecgFlowSpeed->setMinimum(1);
+    m_ecgFlowSpeed->setMaximum(99);
     m_ecgFlowSpeed->setValue(ecgParam.ecg_flow_speed);
 
     m_voltageRange = new QSlider(Qt::Horizontal);

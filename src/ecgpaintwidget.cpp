@@ -10,11 +10,11 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 {
     setAcceptDrops(true);
     m_drawTimer = new QTimer(this);
-    m_drawTimer->setInterval(1005 - 900);
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
     m_viewSpanNumberValue = ecgParam.view_span_number;
+    m_drawTimer->setInterval(100 - m_flowSpeedValue);
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::updateWaveform);
 }
 
@@ -57,7 +57,7 @@ void EcgPaintWidget::onViewSpanNumberChanged(int value)
 void EcgPaintWidget::onFlowSpeedChanged(int value)
 {
     m_flowSpeedValue = value;
-    m_drawTimer->setInterval(1005 - m_flowSpeedValue);
+    m_drawTimer->setInterval(100 - m_flowSpeedValue);
 }
 
 
@@ -155,7 +155,6 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
 }
 
 
-#if 1
 void EcgPaintWidget::updateWaveform()
 {
     // 蛇头前进：每次移动一个单位
@@ -165,15 +164,14 @@ void EcgPaintWidget::updateWaveform()
     repaint();
 }
 
-void EcgPaintWidget::paintEvent(QPaintEvent* event) 
+void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
-    //QPainter painter(this);
-    //painter.fillRect(this->rect(), Qt::black);  // 将整个窗口区域填充为黑色
-    //QWidget::paintEvent(event);
-#if 1
     Q_UNUSED(event);
-    
-    if (m_ecgData.empty()) return;
+
+    if (m_ecgData.empty())
+    {
+        return;
+    }
 
     QPainter painter(this);
 
@@ -182,7 +180,6 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     int width = this->width();
     int height = this->height();
-    int ecgSize = m_ecgData.size();
 
     // 数据范围是600~2000，将其映射到窗口的80%高度
     double minValue = 600.0;
@@ -193,36 +190,60 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     double scaleFactor = height * 0.8 / dataRange;
     double centerY = height / 2;
 
+    // 绘制横轴（时间）和竖轴（电压）网格线
+    QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine); // 灰色虚线
+    painter.setPen(gridPen);
+
+    // 直接使用 m_viewSpanNumberValue 计算横轴网格间隔，每40ms一格
+    int timeGridSpacing = static_cast<int>(40.0 / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
+    for (int x = 0; x < width; x += timeGridSpacing) {
+        painter.drawLine(x, 0, x, height);
+    }
+
+    // 绘制竖轴网格，50mv一格
+    double voltageGridSpacing = 50.0 * scaleFactor;
+    for (double y = centerY; y > 0; y -= voltageGridSpacing) {
+        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
+    }
+    for (double y = centerY; y < height; y += voltageGridSpacing) {
+        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
+    }
+
+    // 绘制基准线（黄色）
+    QPen baselinePen(QColor(255, 255, 0), 2);  // 黄色，线宽2
+    painter.setPen(baselinePen);
+    painter.drawLine(0, static_cast<int>(centerY), width, static_cast<int>(centerY));
+
     // 只更新蛇头，绘制最新一段波形
     QPainter bufferPainter(&m_passBuffer);
-    bufferPainter.setPen(QPen(QColor(2, 225, 215), 2));  // 设置波形颜色和粗细
+    bufferPainter.setPen(QPen(QColor(2, 225, 215), 1.5));  // 设置波形颜色和粗细
 
     int x1 = m_lastDrawnX;  // 上次绘制的位置
     int x2 = (m_lastDrawnX + 1) % width;
 
-    int index = m_currentPaintIndex % ecgSize;
-    int nextIndex = (m_currentPaintIndex + 1) % ecgSize;
+    int index = m_currentPaintIndex % m_ecgData.size();
+    int nextIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
 
-    int y1 = static_cast<int>(centerY - (m_ecgData[index] - minValue) * scaleFactor);
-    int y2 = static_cast<int>(centerY - (m_ecgData[nextIndex] - minValue) * scaleFactor);
+    // 计算电压值（单位为mv）并映射到屏幕坐标
+    double voltage1 = m_ecgData[index] / 1.2412;
+    double voltage2 = m_ecgData[nextIndex] / 1.2412;
+    int y1 = static_cast<int>(centerY - (voltage1 - minValue) * scaleFactor);
+    int y2 = static_cast<int>(centerY - (voltage2 - minValue) * scaleFactor);
 
     // 绘制蛇头部分（最新的数据）
     bufferPainter.drawLine(x1, y1, x2, y2);
-    //qDebug() << "x1:" << x1 << "y1:" << y1 << "x2:" << x2 << "y2:" << y2;
 
     m_lastDrawnX = x2;
     m_currentPaintIndex = nextIndex;
 
     // 当蛇头走到最右边时，回到最左边
-    if (m_lastDrawnX >= width - 1) 
+    if (m_lastDrawnX >= width - 1)
     {
         m_lastDrawnX = 0;
         m_passBuffer.fill(Qt::black);  // 清除缓冲区内容，准备下一次循环绘制
     }
-#endif
 }
 
-#endif
 
 #if 0
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
