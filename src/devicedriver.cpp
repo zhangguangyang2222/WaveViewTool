@@ -26,13 +26,6 @@ DeviceDriver::DeviceDriver()
 
 DeviceDriver::~DeviceDriver()
 {
-    if (NULL != m_serialPort)
-    {
-        closeSerialPort();
-        delete m_serialPort;
-        m_serialPort = NULL;
-    }
-
     if (NULL != m_thread)
     {
         if (m_thread->isRunning())
@@ -43,6 +36,13 @@ DeviceDriver::~DeviceDriver()
 
         delete m_thread;
         m_thread = NULL;
+    }
+
+    if (NULL != m_serialPort)
+    {
+        closeSerialPort();
+        delete m_serialPort;
+        m_serialPort = NULL;
     }
 }
 
@@ -106,6 +106,14 @@ void DeviceDriver::closeSerialPort()
 
     if (m_serialPort->isOpen())
     {
+        QByteArray qba1(reinterpret_cast<const char*>(stopCmd), sizeof(stopCmd));
+        m_serialPort->write(qba1);
+
+        QByteArray qba2(reinterpret_cast<const char*>(stopNoticeCmd), sizeof(stopNoticeCmd));
+        m_serialPort->write(qba2);
+
+        QThread::msleep(100);
+
         isSerialOpen = false;
         m_serialPort->close();
         qDebug("serial port is closed");
@@ -258,8 +266,7 @@ void DeviceDriver::sendEcgLevel()
     setLevelCmd[4] = m_level;
     setLevelCmd[5] = m_ampParam;
     setLevelCmd[6] = setLevelCmd[0] + setLevelCmd[1] + setLevelCmd[2] + setLevelCmd[3] + setLevelCmd[4] + setLevelCmd[5];
-    for (int i = 0; i < sizeof(setLevelCmd); i++)
-        qDebug() << hex << setLevelCmd[i];
+
     QByteArray qba1(reinterpret_cast<const char*>(setLevelCmd), sizeof(setLevelCmd));
     if (m_serialPort && m_serialPort->isOpen())
     {

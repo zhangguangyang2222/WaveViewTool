@@ -70,6 +70,8 @@ void EcgPaintWidget::onResetReceive()
     m_drawIndex = 0; 
     m_drawTimer->stop(); 
     m_ecgData.clear(); 
+    m_passBuffer = QPixmap(this->size());
+    m_passBuffer.fill(QColor(0, 0, 0));
     repaint();
 }
 
@@ -79,20 +81,10 @@ void EcgPaintWidget::onProcessEcgData(QVector<short> data)
     {
         m_ecgData.append(data);
 
-        if (m_ecgData.size() < 1500)
-        {
-            return;
-        }
-
-        m_passBuffer = QPixmap(this->size());
-        m_passBuffer.fill(QColor(30, 30, 30));
-
         if (!m_drawTimer->isActive())
         {
             m_drawTimer->start();
         }
-
-        qDebug() << "m_ecgData total size:" << m_ecgData.size();
     }
 }
 

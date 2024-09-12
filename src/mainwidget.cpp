@@ -11,7 +11,6 @@ MainWidget::MainWidget(QWidget *parent)
     m_ecgPaintWidget->show();
     m_paramWidget = NULL;
 
-    this->setWindowTitle("实时心电数据");
     qDebug("mainthread, current thread: %p", QThread::currentThread());
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
