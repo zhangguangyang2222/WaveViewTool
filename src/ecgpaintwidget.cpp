@@ -9,12 +9,17 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0)
 {
     setAcceptDrops(true);
+    
     m_drawTimer = new QTimer(this);
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
     m_viewSpanNumberValue = ecgParam.view_span_number;
     m_drawTimer->setInterval(100 - m_flowSpeedValue);
+    m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
+    m_maxVoltage = ecgParam.ecg_max_voltage;
+    m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
+
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::updateWaveform);
 }
 
@@ -145,7 +150,7 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
         short value = line.toShort(&ok);
         if (ok)
         {
-            m_ecgData.append(value);
+            m_ecgData.append(value / 1.2412);
         }
     }
 
@@ -164,12 +169,24 @@ void EcgPaintWidget::updateWaveform()
     repaint();
 }
 
+void EcgPaintWidget::onSetVoltageMvPerGridY(QString value)
+{
+    m_voltageMvPerGridY = value.toDouble();
+}
+
+void EcgPaintWidget::onSetTimeMsPerGridX(QString value)
+{
+    m_timeMsPerGridX = value.toDouble();
+}
+
+void EcgPaintWidget::onSetMaxVoltage(QString value)
+{
+    m_maxVoltage = value.toDouble();
+}
+
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
-
-    int timeMsPerGridX = 400.0;
-    int voltageMvPerGridY = 100.0;
 
     if (m_ecgData.empty())
     {
@@ -184,13 +201,10 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int width = this->width();
     int height = this->height();
 
-    // 数据范围是600~2000，将其映射到窗口的80%高度
-    double minValue = 600.0;
-    double maxValue = 2000.0;
-    double dataRange = maxValue - minValue;
+    double dataRange = m_maxVoltage;
 
     // 缩放比例，将心电图数据的范围映射到窗口高度的 80%
-    double scaleFactor = height * 0.8 / dataRange;
+    double scaleFactor = height * 0.5 / dataRange;
     double centerY = height / 2;
 
     // 绘制横轴（时间）和竖轴（电压）网格线
@@ -198,24 +212,58 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     painter.setPen(gridPen);
 
     // 直接使用 m_viewSpanNumberValue 计算横轴网格间隔，每400ms一格
-    int timeGridSpacing = static_cast<int>(timeMsPerGridX / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
+    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
     for (int x = 0; x < width; x += timeGridSpacing) {
         painter.drawLine(x, 0, x, height);
     }
 
-    // 绘制竖轴网格，100mv一格
-    double voltageGridSpacing = voltageMvPerGridY * scaleFactor;
-    for (double y = centerY; y > 0; y -= voltageGridSpacing) {
-        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
+    // 绘制竖轴的贯穿虚线，100mv一格
+    double voltageGridSpacing = m_voltageMvPerGridY * scaleFactor;
+    for (double y = centerY; y > 0; y -= voltageGridSpacing) 
+    {
+        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));  // 绘制竖轴的贯穿虚线
     }
-    for (double y = centerY; y < height; y += voltageGridSpacing) {
-        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
+    for (double y = centerY; y < height; y += voltageGridSpacing) 
+    {
+        painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));  // 绘制竖轴的贯穿虚线
+    }
+
+    // 绘制短绿色刻度线和电压值
+    QPen voltagePen(QColor(0, 255, 0), 1, Qt::SolidLine);  // 绿色实线
+    painter.setPen(voltagePen);
+
+    int tickLength = 10;  // 刻度线长度
+
+    // 从中心往上绘制绿色刻度线和电压值
+    for (double y = centerY, voltage = 0; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY) 
+    {
+        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));  // 画短刻度线
+        painter.drawText(tickLength + 5, static_cast<int>(y-2), QString::number(voltage) + " mV");  // 标注电压值
+    }
+
+    // 从中心往下绘制绿色刻度线和电压值
+    for (double y = centerY, voltage = 0; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY) 
+    {
+        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));  // 画短刻度线
+        painter.drawText(tickLength + 5, static_cast<int>(y-2), QString::number(voltage) + " mV");  // 标注电压值
     }
 
     // 绘制基准线（黄色）
     QPen baselinePen(QColor(255, 255, 0), 2);  // 黄色，线宽2
     painter.setPen(baselinePen);
     painter.drawLine(0, static_cast<int>(centerY), width, static_cast<int>(centerY));
+
+    // 绘制中心线的箭头
+    QPen arrowPen(QColor(255, 255, 0), 2);  // 设置箭头颜色和宽度
+    painter.setPen(arrowPen);
+    // 绘制箭头主线（向右）
+    painter.drawLine(0, static_cast<int>(centerY), 13, static_cast<int>(centerY));  // 箭头主线
+
+    // 绘制箭头头部（两条短线）
+    painter.drawLine(13, static_cast<int>(centerY), 2, static_cast<int>(centerY) - 5);  // 左上角的短线
+    painter.drawLine(13, static_cast<int>(centerY), 2, static_cast<int>(centerY) + 5);  // 左下角的短线
+    painter.drawLine(2, static_cast<int>(centerY) - 5, 2, static_cast<int>(centerY) + 5);
+
 
     // 只更新蛇头，绘制最新一段波形
     QPainter bufferPainter(&m_passBuffer);
@@ -227,11 +275,11 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int index = m_currentPaintIndex % m_ecgData.size();
     int nextIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
 
-    // 计算电压值（单位为mv）并映射到屏幕坐标
-    double voltage1 = m_ecgData[index] / 1.2412;
-    double voltage2 = m_ecgData[nextIndex] / 1.2412;
-    int y1 = static_cast<int>(centerY - (voltage1 - minValue) * scaleFactor);
-    int y2 = static_cast<int>(centerY - (voltage2 - minValue) * scaleFactor);
+    // 计算电压值（单位为mV）并映射到屏幕坐标
+    double voltage1 = m_ecgData[index];
+    double voltage2 = m_ecgData[nextIndex];
+    int y1 = static_cast<int>(centerY - (voltage1) * scaleFactor);
+    int y2 = static_cast<int>(centerY - (voltage2) * scaleFactor);
 
     // 绘制蛇头部分（最新的数据）
     bufferPainter.drawLine(x1, y1, x2, y2);
@@ -245,15 +293,26 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     font.setWeight(QFont::Bold);  // 设置文字为粗体
     painter.setFont(font);
 
+    // 设置当前值文字颜色
+    QPen currentTextPen(QColor(243, 197, 12));
+    painter.setPen(currentTextPen);
+
+    // 在绘制文本之前，清空旧文本的区域
+    bufferPainter.fillRect(width * 0.8 + 200, 0, 200, 30, Qt::black);  // 清除旧文本区域
+
+    // 然后绘制新文本
+    bufferPainter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(voltage1, 'f', 1) + " mV");
+
+
     // 设置电压文字颜色
     QPen ytextPen(QColor(2, 225, 215));
     painter.setPen(ytextPen);
-    painter.drawText(width * 0.8, height - 15, "电压: " + QString::number(voltageMvPerGridY) + "mv");
+    painter.drawText(width * 0.8, height - 15, "电压: " + QString::number(m_voltageMvPerGridY) + "mV");
 
     // 设置时间文字颜色
     QPen xtextPen(QColor(255, 255, 255));
     painter.setPen(xtextPen);
-    painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(timeMsPerGridX) + "ms");
+    painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
 
     // 当蛇头走到最右边时，回到最左边
     if (m_lastDrawnX >= width - 1)
@@ -262,6 +321,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         m_passBuffer.fill(Qt::black);  // 清除缓冲区内容，准备下一次循环绘制
     }
 }
+
 
 
 #if 0

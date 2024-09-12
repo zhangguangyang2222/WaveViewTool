@@ -17,6 +17,9 @@ struct EcgParam
     int ecg_sample_level;
     int ecg_device_timer_interval;
     int ecg_amp_param;
+    int ecg_voltage_per_grid;
+    int ecg_max_voltage;
+    int ecg_time_per_grid;
 };
 
 class ParamWidget : public QDialog
@@ -32,6 +35,9 @@ signals:
     void viewSpanNumberChanged(int);
     void flowSpeedChanged(int);
     void startEcgCapture(int level);
+    void ecgVoltagePerGrid(QString);
+    void ecgMaxVoltage(QString);
+    void ecgTimePerGrid(QString);
 
 private slots:
     void onSetFlowSpeed(int);
@@ -56,6 +62,9 @@ private:
     QComboBox* m_ecgSampleLevelComboBox;
     QComboBox* m_ecgDeviceTimerIntervalComboBox;
     QComboBox* m_ecgAmpParamComboBox;
+    QComboBox* m_ecgVoltagePerGrid;
+    QComboBox* m_ecgMaxVoltage;
+    QComboBox* m_ecgTimePerGrid;
 
     QPushButton* m_saveParamButton;
     static EcgParam s_ecgParam;

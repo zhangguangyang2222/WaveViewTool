@@ -26,6 +26,9 @@ public slots:
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
+    void onSetVoltageMvPerGridY(QString);
+    void onSetMaxVoltage(QString);
+    void onSetTimeMsPerGridX(QString);
 
 signals:
     void sendEcgData(QVector<short>);
@@ -61,5 +64,9 @@ private:
     int m_voltageRangeValue;
     int m_viewSpanNumberValue;
     int m_flowSpeedValue;
+
+    int m_voltageMvPerGridY;
+    int m_maxVoltage;
+    int m_timeMsPerGridX;
 };
 

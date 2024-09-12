@@ -55,6 +55,12 @@ void DeviceDriver::openSerialPort()
 {
     qDebug("openSerialPort enter, current thread: %p", QThread::currentThread());
 
+    // 检查串口是否已经打开
+    if (m_serialPort->isOpen()) 
+    {
+        return;
+    }
+
     m_serialPort->setPortName(m_portName);
     m_serialPort->setBaudRate(QSerialPort::Baud115200, QSerialPort::AllDirections);//设置波特率和读写方向
     m_serialPort->setDataBits(QSerialPort::Data8);		                          //数据位为8位
@@ -64,7 +70,6 @@ void DeviceDriver::openSerialPort()
 
     if (!m_serialPort->open(QIODevice::ReadWrite))
     {
-        qCritical("open serial port %s fail", comBox->currentText().toLocal8Bit().data());
         return;
     }
 
