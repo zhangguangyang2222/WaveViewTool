@@ -7,12 +7,10 @@
 MainWidget::MainWidget(QWidget *parent)
     : QWidget(parent)
 {
-    setAcceptDrops(true);
     m_ecgPaintWidget = new EcgPaintWidget(this);
     m_ecgPaintWidget->show();
     m_paramWidget = NULL;
-    //setStyleSheet("background-color: black");
-    /*********************************************************************************/
+
     this->setWindowTitle("实时心电数据");
     qDebug("mainthread, current thread: %p", QThread::currentThread());
 
@@ -21,7 +19,7 @@ MainWidget::MainWidget(QWidget *parent)
     this->move((screenGeometry.width() - this->width()) / 2, (screenGeometry.height() - this->height()) / 2 - 20);
 
     QHBoxLayout* hLayout = new QHBoxLayout();
-    // 创建串口配置选项
+
     comBox = new QComboBox(this);
     comBox->setFixedSize(70, 20);
     comBox->setStyleSheet("background-color: gray");
@@ -30,7 +28,6 @@ MainWidget::MainWidget(QWidget *parent)
         comBox->addItem(info.portName());
     }
 
-    // 创建连接/停止按钮
     connectButton = new QPushButton("连接", this);
     disconnectButton = new QPushButton("断开", this);
     m_startReceive = new QPushButton("开始接收"); 
@@ -85,9 +82,7 @@ void MainWidget::onOpenParamWidget()
     {
         m_paramWidget = new ParamWidget();
         connect(m_paramWidget, &ParamWidget::saveSwitchChanged, m_ecgDriver, &DeviceDriver::onSetSaveStatus);
-
         connect(m_paramWidget, &ParamWidget::startEcgCapture, m_ecgDriver, &DeviceDriver::onSetEcgParam);
-
         connect(m_paramWidget, &ParamWidget::voltageRangeChanged, m_ecgPaintWidget, &EcgPaintWidget::onVoltageRangeChanged);
         connect(m_paramWidget, &ParamWidget::viewSpanNumberChanged, m_ecgPaintWidget, &EcgPaintWidget::onViewSpanNumberChanged);
         connect(m_paramWidget, &ParamWidget::flowSpeedChanged, m_ecgPaintWidget, &EcgPaintWidget::onFlowSpeedChanged);

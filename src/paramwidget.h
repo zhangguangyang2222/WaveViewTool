@@ -45,6 +45,7 @@ private slots:
     void onSetVoltageRange(int);
     void onWriteParamToFile();
     void onSetSaveStatus(int);
+    void onResetParam();
 
 private:
     QLabel* m_ecgFlowSpeedLabel;
@@ -67,5 +68,6 @@ private:
     QComboBox* m_ecgTimePerGrid;
 
     QPushButton* m_saveParamButton;
+    QPushButton* m_resetParamButton;
     static EcgParam s_ecgParam;
 };

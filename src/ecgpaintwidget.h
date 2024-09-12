@@ -14,10 +14,6 @@ class EcgPaintWidget : public QWidget
 public:
     EcgPaintWidget(QWidget* parent = nullptr);
     ~EcgPaintWidget();
-    const QVector<short> getEcgData()
-    {
-        return m_ecgData;
-    }
 
 public slots:
     void onProcessEcgData(const QVector<short> data);
@@ -41,26 +37,23 @@ protected:
 private slots:
     void onSetFlowSpeed(int);
     void onSetViewSpan(int value);
-    void updateWaveform();         // 更新波形的函数
+    void updateWaveform();
 
 private:
     void onLoadEcgData(QString& fileName);
 
-    DeviceDriver* m_ecgDriver;
     QFile file;
     QTextStream in;
     QVector<short> m_ecgData;
     int maxValue = 0;
-    bool isSerialOpen;
     QTimer* m_drawTimer;
-    int m_drawIndex = 0;                    // 当前绘制的索引
+    int m_drawIndex = 0;
     int m_scaleValue = 5;
-    int m_currentPaintIndex = 0;                // 当前绘制的索引（蛇头的位置）
-    QPixmap m_passBuffer;                  // 缓存波形的绘制结果
-    int m_bufferOffset;                // 用于保存蛇头在缓冲区中的位置
-    int m_lastDrawnX;                  // 记录上次蛇头绘制的X坐标
+    int m_currentPaintIndex = 0;
+    QPixmap m_passBuffer;
+    int m_bufferOffset;
+    int m_lastDrawnX;
 
-    int m_saveSwitchValue;
     int m_voltageRangeValue;
     int m_viewSpanNumberValue;
     int m_flowSpeedValue;

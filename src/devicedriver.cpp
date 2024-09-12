@@ -55,18 +55,17 @@ void DeviceDriver::openSerialPort()
 {
     qDebug("openSerialPort enter, current thread: %p", QThread::currentThread());
 
-    // 检查串口是否已经打开
     if (m_serialPort->isOpen()) 
     {
         return;
     }
 
     m_serialPort->setPortName(m_portName);
-    m_serialPort->setBaudRate(QSerialPort::Baud115200, QSerialPort::AllDirections);//设置波特率和读写方向
-    m_serialPort->setDataBits(QSerialPort::Data8);		                          //数据位为8位
-    m_serialPort->setFlowControl(QSerialPort::NoFlowControl);                     //无流控制
-    m_serialPort->setParity(QSerialPort::NoParity);	                              //无校验位
-    m_serialPort->setStopBits(QSerialPort::OneStop);                              //一位停止位
+    m_serialPort->setBaudRate(QSerialPort::Baud115200, QSerialPort::AllDirections);
+    m_serialPort->setDataBits(QSerialPort::Data8);
+    m_serialPort->setFlowControl(QSerialPort::NoFlowControl);
+    m_serialPort->setParity(QSerialPort::NoParity);
+    m_serialPort->setStopBits(QSerialPort::OneStop);
 
     if (!m_serialPort->open(QIODevice::ReadWrite))
     {
@@ -80,7 +79,7 @@ void DeviceDriver::openSerialPort()
 void DeviceDriver::onStartReceive()
 {
     m_ecgData.clear();
-    m_headerChecked = false; // 用于标记是否已经检查过头部
+    m_headerChecked = false;
     
     if (m_serialPort->isOpen())
     {
@@ -173,7 +172,6 @@ void DeviceDriver::readData()
             }
             else
             {
-                // 接收前面一段参考数据
                 if (!m_startHeaderChecked)
                 {
                     if (rcvdata.at(0) == 0x0a &&
@@ -215,22 +213,18 @@ void DeviceDriver::readData()
 
 void DeviceDriver::writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData)
 {
-    // 打开文件以追加模式
     QFile file(fileName);
     if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) {
         qWarning() << "Could not open file" << fileName << "for writing";
         return;
     }
 
-    // 创建文本流
     QTextStream out(&file);
 
-    // 写入ECG数据
     for (short value : ecgData) {
         out << value << "\n";
     }
 
-    // 关闭文件
     file.close();
 }
 

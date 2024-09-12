@@ -19,7 +19,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_voltageRange = new QSlider(Qt::Horizontal);
     m_voltageRange->setMaximumWidth(200);
     m_voltageRange->setMinimum(1);
-    m_voltageRange->setMaximum(20);
+    m_voltageRange->setMaximum(10);
     m_voltageRange->setValue(ecgParam.voltage_range);
 
     m_viewSpanNumber = new QSlider(Qt::Horizontal);
@@ -35,11 +35,12 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveSwitch->setValue(ecgParam.save_switch);
 
     m_ecgFlowSpeedLabel = new QLabel(QString::number(ecgParam.ecg_flow_speed));
-    m_voltageRangeLabel = new QLabel(QString::number(ecgParam.voltage_range));
+    m_voltageRangeLabel = new QLabel(QString::number(ecgParam.voltage_range * 0.2f, 'f', 2) + "倍");
     m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
     m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
 
     m_saveParamButton = new QPushButton("保存");
+    m_resetParamButton = new QPushButton("重置");
 
     const int comboxWidth = 60;
     m_ecgSampleLevelLabel = new QLabel();
@@ -156,7 +157,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     ecgFlowSpeedLayout->addWidget(m_ecgFlowSpeedLabel);
 
     QHBoxLayout* m_voltageRangeLayout = new QHBoxLayout();
-    m_voltageRangeLayout->addWidget(new QLabel("幅值：    "));
+    m_voltageRangeLayout->addWidget(new QLabel("电压缩放：    "));
     m_voltageRangeLayout->addWidget(m_voltageRange);
     m_voltageRangeLayout->addWidget(m_voltageRangeLabel);
 
@@ -166,8 +167,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveSwitchLayout->addWidget(m_saveSwitchLabel);
 
     QHBoxLayout* m_saveParamLayout = new QHBoxLayout();
+    m_resetParamButton->setMaximumWidth(100);
     m_saveParamButton->setMaximumWidth(100);
-    m_saveParamLayout->addWidget(m_saveParamButton, Qt::AlignCenter);
+    m_saveParamLayout->addWidget(m_resetParamButton);
+    m_saveParamLayout->addWidget(m_saveParamButton);
 
     vlayout->addLayout(viewSpanNumberLayout);
     vlayout->addLayout(ecgFlowSpeedLayout);
@@ -189,11 +192,27 @@ ParamWidget::ParamWidget(QWidget* parent)
     connect(m_voltageRange, &QSlider::valueChanged, this, &ParamWidget::onSetVoltageRange);
     connect(m_saveSwitch, &QSlider::valueChanged, this, &ParamWidget::onSetSaveStatus);
     connect(m_saveParamButton, &QPushButton::clicked, this, &ParamWidget::onWriteParamToFile);
+    connect(m_resetParamButton, &QPushButton::clicked, this, &ParamWidget::onResetParam);
     connect(m_ecgVoltagePerGrid, &QComboBox::currentTextChanged, this, &ParamWidget::ecgVoltagePerGrid);
     connect(m_ecgMaxVoltage, &QComboBox::currentTextChanged, this, &ParamWidget::ecgMaxVoltage);
     connect(m_ecgTimePerGrid, &QComboBox::currentTextChanged, this, &ParamWidget::ecgTimePerGrid);
     
     setStyleSheet("QComboBox{min-width: 80px;}");
+}
+
+void ParamWidget::onResetParam()
+{
+    m_ecgFlowSpeed->setValue(99);
+    m_voltageRange->setValue(5);
+    m_saveSwitch->setValue(0);
+    m_viewSpanNumber->setValue(1800);
+
+    m_ecgSampleLevelComboBox->setCurrentText("9");
+    m_ecgDeviceTimerIntervalComboBox->setCurrentText("8");
+    m_ecgAmpParamComboBox->setCurrentText("1");
+    m_ecgVoltagePerGrid->setCurrentText("100");
+    m_ecgMaxVoltage->setCurrentText("1000");
+    m_ecgTimePerGrid->setCurrentText("400");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -231,7 +250,7 @@ void ParamWidget::onSetViewSpanNumber(int value)
 
 void ParamWidget::onSetVoltageRange(int value)
 {
-    m_voltageRangeLabel->setText(QString::number(value));
+    m_voltageRangeLabel->setText(QString::number(value*0.2f, 'f', 2) + "倍");
     emit voltageRangeChanged(value);
 }
 
