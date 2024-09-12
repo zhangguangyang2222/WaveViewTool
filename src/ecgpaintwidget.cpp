@@ -131,6 +131,9 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
         return;
     }
 
+    m_passBuffer = QPixmap(this->size());
+    m_passBuffer.fill(QColor(0, 0, 0));
+
     QTextStream in(&file);
     while (!in.atEnd())
     {
