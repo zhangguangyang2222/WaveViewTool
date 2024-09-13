@@ -137,7 +137,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     ecgVoltagePerGridLayout->addWidget(m_ecgVoltagePerGrid);
 
     QHBoxLayout* ecgTimePerGridLayout = new QHBoxLayout();
-    ecgTimePerGridLayout->addWidget(new QLabel("单位时间(mV)："));
+    ecgTimePerGridLayout->addWidget(new QLabel("单位时间(ms)："));
     ecgTimePerGridLayout->addWidget(m_ecgTimePerGrid);
 
     QHBoxLayout* ecgMaxVoltageLayout = new QHBoxLayout();

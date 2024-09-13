@@ -25,6 +25,7 @@ public slots:
     void onSetVoltageMvPerGridY(QString);
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
+    void updateGrid();
 
 signals:
     void sendEcgData(QVector<short>);
@@ -35,7 +36,6 @@ protected:
     void dropEvent(QDropEvent* event) override;
 
 private slots:
-    void onSetFlowSpeed(int);
     void onSetViewSpan(int value);
     void updateWaveform();
 
@@ -51,8 +51,10 @@ private:
     int m_scaleValue = 5;
     int m_currentPaintIndex = 0;
     QPixmap m_passBuffer;
+    QPixmap m_gridBuffer;
     int m_bufferOffset;
     int m_lastDrawnX;
+    int m_lastDrawnY;
 
     int m_voltageRangeValue;
     int m_viewSpanNumberValue;
@@ -61,5 +63,9 @@ private:
     int m_voltageMvPerGridY;
     int m_maxVoltage;
     int m_timeMsPerGridX;
+    int m_lastVoltage;
+
+    QPixmap m_gridPixmap;
+    QPixmap m_waveformBuffer;
 };
 

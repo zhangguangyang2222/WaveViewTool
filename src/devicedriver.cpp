@@ -204,7 +204,7 @@ void DeviceDriver::readData()
                     unsigned char high = (unsigned char)rcvdata.at(i);
                     unsigned char low = (unsigned char)rcvdata.at(i + 1);
                     short value = (high << 8) | low;
-                    m_ecgData.append(value);
+                    m_ecgData.append(ECG_SCALE(value));
                 }
 
                 emit haveEcgDataInSerialPort(m_ecgData);

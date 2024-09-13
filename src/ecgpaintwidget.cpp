@@ -9,7 +9,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0)
 {
     setAcceptDrops(true);
-    
+    m_lastDrawnY = 0;
     m_drawTimer = new QTimer(this);
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
@@ -35,11 +35,6 @@ EcgPaintWidget::~EcgPaintWidget()
         delete m_drawTimer;
         m_drawTimer = nullptr;
     }
-}
-
-void EcgPaintWidget::onSetFlowSpeed(int value)
-{
-    
 }
 
 void EcgPaintWidget::onSetViewSpan(int value)
@@ -123,7 +118,7 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
     {
         return;
     }
-
+    
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
     {
@@ -131,6 +126,7 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
         return;
     }
 
+    updateGrid();
     m_passBuffer = QPixmap(this->size());
     m_passBuffer.fill(QColor(0, 0, 0));
 
@@ -142,7 +138,7 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
         short value = line.toShort(&ok);
         if (ok)
         {
-            m_ecgData.append(value / 1.2412);
+            m_ecgData.append(value);
         }
     }
 
@@ -155,36 +151,33 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
 void EcgPaintWidget::updateWaveform()
 {
     m_currentPaintIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
-    repaint();
+    update();
 }
 
 void EcgPaintWidget::onSetVoltageMvPerGridY(QString value)
 {
     m_voltageMvPerGridY = value.toDouble();
+    updateGrid();
 }
 
 void EcgPaintWidget::onSetTimeMsPerGridX(QString value)
 {
     m_timeMsPerGridX = value.toDouble();
+    updateGrid();
 }
 
 void EcgPaintWidget::onSetMaxVoltage(QString value)
 {
     m_maxVoltage = value.toDouble();
+    updateGrid();
 }
 
-void EcgPaintWidget::paintEvent(QPaintEvent* event)
+void EcgPaintWidget::updateGrid()
 {
-    Q_UNUSED(event);
+    m_gridPixmap = QPixmap(this->size());
+    m_gridPixmap.fill(Qt::black);
 
-    if (m_ecgData.empty())
-    {
-        return;
-    }
-
-    QPainter painter(this);
-
-    painter.drawPixmap(0, 0, m_passBuffer);
+    QPainter painter(&m_gridPixmap);
 
     int width = this->width();
     int height = this->height();
@@ -202,30 +195,13 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     }
 
     double voltageGridSpacing = m_voltageMvPerGridY * scaleFactor;
-    for (double y = centerY; y > 0; y -= voltageGridSpacing) 
+    for (double y = centerY; y > 0; y -= voltageGridSpacing)
     {
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
     }
-    for (double y = centerY; y < height; y += voltageGridSpacing) 
+    for (double y = centerY; y < height; y += voltageGridSpacing)
     {
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
-    }
-
-    QPen voltagePen(QColor(0, 255, 0), 1, Qt::SolidLine);
-    painter.setPen(voltagePen);
-
-    int tickLength = 10;
-
-    for (double y = centerY, voltage = 0; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY) 
-    {
-        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
-        painter.drawText(tickLength + 5, static_cast<int>(y-2), QString::number(voltage) + " mV");
-    }
-
-    for (double y = centerY, voltage = 0; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY) 
-    {
-        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
-        painter.drawText(tickLength + 5, static_cast<int>(y-2), QString::number(voltage) + " mV");
     }
 
     QPen baselinePen(QColor(255, 255, 0), 2);
@@ -239,8 +215,48 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     painter.drawLine(13, static_cast<int>(centerY), 2, static_cast<int>(centerY) + 5);
     painter.drawLine(2, static_cast<int>(centerY) - 5, 2, static_cast<int>(centerY) + 5);
 
-    QPainter bufferPainter(&m_passBuffer);
-    bufferPainter.setPen(QPen(QColor(2, 225, 215), 1.5));
+    QPen voltagePen(QColor(0, 255, 0), 1);
+    painter.setPen(voltagePen);
+
+    int tickLength = 10;
+    for (double y = centerY, voltage = 0; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY)
+    {
+        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
+        painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage) + " mV");
+    }
+
+    for (double y = centerY, voltage = 0; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY)
+    {
+        painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
+        painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage) + " mV");
+    }
+
+    m_waveformBuffer = QPixmap(this->size());
+    m_waveformBuffer.fill(Qt::transparent);
+}
+
+void EcgPaintWidget::paintEvent(QPaintEvent* event)
+{
+    Q_UNUSED(event);
+
+    if (m_ecgData.empty())
+    {
+        return;
+    }
+
+    QPainter painter(this);
+
+    painter.drawPixmap(0, 0, m_gridPixmap);
+
+    QPainter waveformPainter(&m_waveformBuffer);
+    waveformPainter.setPen(QPen(QColor(2, 225, 215), 1.5));
+
+    int width = this->width();
+    int height = this->height();
+
+    double dataRange = m_maxVoltage;
+    double scaleFactor = height * 0.5 / dataRange;
+    double centerY = height / 2;
 
     int x1 = m_lastDrawnX;
     int x2 = (m_lastDrawnX + 1) % width;
@@ -248,26 +264,34 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int index = m_currentPaintIndex % m_ecgData.size();
     int nextIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
 
-    double voltage1 = m_ecgData[index];
-    double voltage2 = m_ecgData[nextIndex];
-    int y1 = static_cast<int>(centerY - (voltage1 * m_voltageRangeValue*0.2) * scaleFactor);
-    int y2 = static_cast<int>(centerY - (voltage2 * m_voltageRangeValue*0.2) * scaleFactor);
+    double voltage = m_ecgData[index];
+    int y1 = m_lastDrawnY;
+    int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * scaleFactor);
 
-    bufferPainter.drawLine(x1, y1, x2, y2);
+    waveformPainter.drawLine(x1, y1, x2, y2);
 
     m_lastDrawnX = x2;
+    m_lastDrawnY = y2;
     m_currentPaintIndex = nextIndex;
 
+    if (m_lastDrawnX >= width - 1)
+    {
+        m_lastDrawnX = 0;
+        m_waveformBuffer.fill(Qt::transparent);
+    }
+
+    painter.drawPixmap(0, 0, m_waveformBuffer);
+
     QFont font = painter.font();
-    font.setPointSize(14);
+    font.setPointSize(10);
     font.setWeight(QFont::Bold);
     painter.setFont(font);
 
     QPen currentTextPen(QColor(243, 197, 12));
     painter.setPen(currentTextPen);
 
-    bufferPainter.fillRect(width * 0.8 + 200, 0, 200, 30, Qt::black);
-    bufferPainter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(voltage1, 'f', 1) + " mV");
+    painter.fillRect(width * 0.8 + 200, 0, 180, 20, Qt::black);
+    painter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(voltage, 'f', 1) + " mV");
 
     QPen ytextPen(QColor(2, 225, 215));
     painter.setPen(ytextPen);
@@ -276,10 +300,4 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     QPen xtextPen(QColor(255, 255, 255));
     painter.setPen(xtextPen);
     painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
-
-    if (m_lastDrawnX >= width - 1)
-    {
-        m_lastDrawnX = 0;
-        m_passBuffer.fill(Qt::black);
-    }
 }

@@ -16,6 +16,8 @@
 #include <QThread>
 #include <QByteArray>
 
+#define ECG_SCALE(x) (9900 * x / 4096 - 2480)
+
 class DeviceDriver : public QObject
 {
     Q_OBJECT
