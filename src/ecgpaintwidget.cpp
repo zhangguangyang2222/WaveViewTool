@@ -67,6 +67,7 @@ void EcgPaintWidget::onResetReceive()
     m_ecgData.clear(); 
     m_passBuffer = QPixmap(this->size());
     m_passBuffer.fill(QColor(0, 0, 0));
+    updateGrid();
     repaint();
 }
 
