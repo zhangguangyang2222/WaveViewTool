@@ -208,6 +208,7 @@ void DeviceDriver::readData()
                 }
 
                 emit haveEcgDataInSerialPort(m_ecgData);
+                emit updateBytes(m_ecgData.size());
                 if (m_saveStatus)
                 {
                     writeECGDataToFile("./ecg_data.txt", m_ecgData);

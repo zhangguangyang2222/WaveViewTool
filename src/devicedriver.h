@@ -16,7 +16,7 @@
 #include <QThread>
 #include <QByteArray>
 
-#define ECG_SCALE(x) (9900 * x / 4096 - 2480)
+#define ECG_SCALE(x) (9900 * x / 4096 - 1240)
 
 class DeviceDriver : public QObject
 {
@@ -37,6 +37,7 @@ public slots:
 signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
     void ecgStopGenerate();
+    void updateBytes(int);
 
 private slots:
     //void connectCom();
@@ -52,9 +53,9 @@ private:
     int maxValue = 0;
     QSerialPort* m_serialPort;
     bool isSerialOpen = false;
-    QPushButton* connectButton;
+    QPushButton* m_connectButton;
     QPushButton* disconnectButton;
-    QComboBox* comBox;
+    QComboBox* m_comBox;
     
     bool m_headerChecked =false;
     QString m_portName;

@@ -9,6 +9,8 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0)
 {
     setAcceptDrops(true);
+
+    m_isPauseDrawn = false;
     m_lastDrawnY = 0;
     m_drawTimer = new QTimer(this);
     EcgParam ecgParam = ParamWidget::getEcgParam();
@@ -19,6 +21,8 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
+
+    setFixedWidth(m_viewSpanNumberValue);
 
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::updateWaveform);
 }
@@ -71,7 +75,30 @@ void EcgPaintWidget::onResetReceive()
     repaint();
 }
 
-void EcgPaintWidget::onProcessEcgData(QVector<short> data)
+void EcgPaintWidget::onPauseDrawn(bool on)
+{
+    m_isPauseDrawn = !m_isPauseDrawn;
+
+    if (m_ecgData.size() > 0)
+    {
+        if (on)
+        {
+            if (!m_drawTimer->isActive())
+            {
+                m_drawTimer->start();
+            }
+        }
+        else
+        {
+            if (m_drawTimer->isActive())
+            {
+                m_drawTimer->stop();
+            }
+        }
+    }
+}
+
+void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
 {
     if (data.size() > 0)
     {
@@ -109,11 +136,9 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     QList<QUrl> urlList = event->mimeData()->urls();
     QString fileName = urlList.at(0).toLocalFile();
     qDebug() << "加载文件：" << fileName;
-    onLoadEcgData(fileName);
-}
 
-void EcgPaintWidget::onLoadEcgData(QString& fileName)
-{
+    m_ecgData.clear();
+
     QVector<short> m_ecgData;
     if (fileName.isEmpty())
     {
@@ -151,8 +176,21 @@ void EcgPaintWidget::onLoadEcgData(QString& fileName)
 
 void EcgPaintWidget::updateWaveform()
 {
-    m_currentPaintIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
-    update();
+    if (m_currentPaintIndex >= m_ecgData.size() - 1)
+    {
+        m_currentPaintIndex = 0;
+        emit updateBytes(m_ecgData.size());
+        if (m_drawTimer->isActive())
+        {
+            m_drawTimer->stop();
+        }
+        return;
+    }
+    else
+    {
+        m_currentPaintIndex = m_currentPaintIndex + 1;
+        repaint();
+    }
 }
 
 void EcgPaintWidget::onSetVoltageMvPerGridY(QString value)
@@ -190,8 +228,9 @@ void EcgPaintWidget::updateGrid()
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
     painter.setPen(gridPen);
 
-    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / 3.7 * (width * 1.0 / m_viewSpanNumberValue));
-    for (int x = 0; x < width; x += timeGridSpacing) {
+    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / 3.0 * (width * 1.0 / m_viewSpanNumberValue));
+    for (int x = 0; x < width; x += timeGridSpacing) 
+    {
         painter.drawLine(x, 0, x, height);
     }
 
@@ -239,14 +278,12 @@ void EcgPaintWidget::updateGrid()
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
-
     if (m_ecgData.empty())
     {
         return;
     }
 
     QPainter painter(this);
-
     painter.drawPixmap(0, 0, m_gridPixmap);
 
     QPainter waveformPainter(&m_waveformBuffer);
@@ -262,8 +299,8 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int x1 = m_lastDrawnX;
     int x2 = (m_lastDrawnX + 1) % width;
 
-    int index = m_currentPaintIndex % m_ecgData.size();
-    int nextIndex = (m_currentPaintIndex + 1) % m_ecgData.size();
+    int index = m_currentPaintIndex;
+    int nextIndex = m_currentPaintIndex + 1;
 
     double voltage = m_ecgData[index];
     int y1 = m_lastDrawnY;
@@ -301,4 +338,9 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     QPen xtextPen(QColor(255, 255, 255));
     painter.setPen(xtextPen);
     painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
+
+    if (!(index % 200))
+    {
+        emit updateBytes(index);
+    }
 }

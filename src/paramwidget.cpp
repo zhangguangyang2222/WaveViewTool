@@ -9,7 +9,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     EcgParam ecgParam = ParamWidget::getEcgParam();
 
     setAttribute(Qt::WA_DeleteOnClose);
-    setFixedSize(320, 400);
+    setFixedSize(300, 400);
     m_ecgFlowSpeed = new QSlider(Qt::Horizontal);
     m_ecgFlowSpeed->setMaximumWidth(200);
     m_ecgFlowSpeed->setMinimum(1);
@@ -24,8 +24,8 @@ ParamWidget::ParamWidget(QWidget* parent)
 
     m_viewSpanNumber = new QSlider(Qt::Horizontal);
     m_viewSpanNumber->setMaximumWidth(200);
-    m_viewSpanNumber->setMinimum(1000);
-    m_viewSpanNumber->setMaximum(3000);
+    m_viewSpanNumber->setMinimum(1700);
+    m_viewSpanNumber->setMaximum(2000);
     m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
     m_saveSwitch = new QSlider(Qt::Horizontal);

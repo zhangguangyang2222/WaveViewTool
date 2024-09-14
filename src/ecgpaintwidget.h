@@ -25,10 +25,10 @@ public slots:
     void onSetVoltageMvPerGridY(QString);
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
-    void updateGrid();
+    void onPauseDrawn(bool);
 
 signals:
-    void sendEcgData(QVector<short>);
+    void updateBytes(int);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -40,7 +40,7 @@ private slots:
     void updateWaveform();
 
 private:
-    void onLoadEcgData(QString& fileName);
+    void updateGrid();
 
     QFile file;
     QTextStream in;
@@ -67,5 +67,7 @@ private:
 
     QPixmap m_gridPixmap;
     QPixmap m_waveformBuffer;
+
+    bool m_isPauseDrawn;
 };
 
