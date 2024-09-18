@@ -36,7 +36,6 @@ MainWidget::MainWidget(QWidget* parent)
     m_configParamButton = new QPushButton("参数配置");
 
     m_pauseButton->setObjectName("暂停");
-    setStyleSheet("QPushButton{width: 40px; height: 26px}");
 
     QVBoxLayout* labelLayout = new QVBoxLayout();
     m_receiveByteNumber = new QLabel("接收字节数：");
