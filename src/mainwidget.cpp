@@ -18,7 +18,7 @@ MainWidget::MainWidget(QWidget* parent)
 
     setFixedWidth(ParamWidget::getEcgParam().view_span_number + 60);
 
-    m_ecgPaintWidget = new EcgPaintWidget(this);
+    m_ecgPaintWidget = new EcgPaintWidget();
     m_baseLineSlider = new QSlider(Qt::Vertical);
     m_baseLineSlider->setMinimum(1);
     m_baseLineSlider->setMaximum(ECG_PAINT_RECT_HEIGHT);

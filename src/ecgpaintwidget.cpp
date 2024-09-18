@@ -13,7 +13,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_isPauseDrawn = false;
     m_lastDrawnY = 0;
     m_baseLinePosition = ECG_PAINT_RECT_HEIGHT / 2;
-    m_drawTimer = new QTimer(this);
+    m_drawTimer = new QTimer();
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;

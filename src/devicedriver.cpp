@@ -41,7 +41,10 @@ DeviceDriver::~DeviceDriver()
 
     if (NULL != m_serialPort)
     {
-        closeSerialPort();
+        if (m_serialPort->isOpen())
+        {
+            m_serialPort->close();
+        }
         delete m_serialPort;
         m_serialPort = NULL;
     }
@@ -54,7 +57,7 @@ void DeviceDriver::setPortName(QString portName)
 
 void DeviceDriver::resetFlag()
 {
-    m_ecgWork = false;
+    m_ecgWork = true;
     m_isSetEcgLevel = false;
     m_startHeaderChecked = false;
     m_serialPort->clear();
