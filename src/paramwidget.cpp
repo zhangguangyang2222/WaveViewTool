@@ -124,6 +124,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     }
     m_ecgTimePerGrid->setFixedWidth(comboxWidth);
 
+    m_ecgIntervalTime = new QLineEdit();
+    m_ecgIntervalTime->setText(QString::number(ecgParam.ecg_interval_time));
+    m_ecgIntervalTime->setFixedWidth(comboxWidth);
+
     QHBoxLayout* ecgSampleLeveLayout = new QHBoxLayout();
     ecgSampleLeveLayout->addWidget(new QLabel("电生理采样档位："));
     ecgSampleLeveLayout->addWidget(m_ecgSampleLevelComboBox);
@@ -148,6 +152,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     ecgMaxVoltageLayout->addWidget(new QLabel("最大电压(mV)："));
     ecgMaxVoltageLayout->addWidget(m_ecgMaxVoltage);
 
+    QHBoxLayout* ecgIntervalTimeLayout = new QHBoxLayout();
+    ecgIntervalTimeLayout->addWidget(new QLabel("间隔时间(uV)："));
+    ecgIntervalTimeLayout->addWidget(m_ecgIntervalTime);
+    
     QVBoxLayout* vlayout = new QVBoxLayout();
     //vlayout->addSpacing(30);
     QHBoxLayout* viewSpanNumberLayout = new QHBoxLayout();
@@ -186,6 +194,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(ecgVoltagePerGridLayout);
     vlayout->addLayout(ecgTimePerGridLayout);
     vlayout->addLayout(ecgMaxVoltageLayout);
+    vlayout->addLayout(ecgIntervalTimeLayout);
     vlayout->addSpacing(20);
     vlayout->addLayout(m_saveParamLayout);
     vlayout->addSpacing(10);
@@ -217,6 +226,7 @@ void ParamWidget::onResetParam()
     m_ecgVoltagePerGrid->setCurrentText("100");
     m_ecgMaxVoltage->setCurrentText("1000");
     m_ecgTimePerGrid->setCurrentText("400");
+    m_ecgIntervalTime->setText("3700");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -232,6 +242,7 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/ecg_voltage_per_grid", m_ecgVoltagePerGrid->currentText());
     settings.setValue("EcgParam/ecg_max_voltage", m_ecgMaxVoltage->currentText());
     settings.setValue("EcgParam/ecg_time_per_grid", m_ecgTimePerGrid->currentText());
+    settings.setValue("EcgParam/ecg_interval_time", m_ecgIntervalTime->text());
 
     int ecgMixData = 0;
     ecgMixData |= (m_ecgAmpParamComboBox->currentText().toInt() << 16);
@@ -294,6 +305,7 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_voltage_per_grid = settings.value("EcgParam/ecg_voltage_per_grid").toString().toInt();
     s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toInt();
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
-    
+    s_ecgParam.ecg_interval_time = settings.value("EcgParam/ecg_interval_time").toString().toInt();
+
     return s_ecgParam;
 }

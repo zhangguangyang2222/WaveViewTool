@@ -22,6 +22,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
+    m_intervalTimeUs = ecgParam.ecg_interval_time;
     setFixedWidth(m_viewSpanNumberValue);
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::onUpdateWaveform);
 }
@@ -220,19 +221,19 @@ void EcgPaintWidget::updateGrid()
     int width = this->width();
     int height = this->height();
 
-    double scaleFactor = height * 0.5 / m_maxVoltage;
+    m_scaleFactor = height * 0.5 / m_maxVoltage;
     double centerY = m_baseLinePosition;
 
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
     painter.setPen(gridPen);
 
-    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / 3.0 * (width * 1.0 / m_viewSpanNumberValue));
+    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / (m_intervalTimeUs / 1000.0f) * (width * 1.0 / m_viewSpanNumberValue));
     for (int x = 0; x < width; x += timeGridSpacing) 
     {
         painter.drawLine(x, 0, x, height);
     }
 
-    double voltageGridSpacing = m_voltageMvPerGridY * scaleFactor;
+    double voltageGridSpacing = m_voltageMvPerGridY * m_scaleFactor;
     for (double y = centerY; y > 0; y -= voltageGridSpacing)
     {
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
@@ -290,8 +291,6 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int width = this->width();
     int height = this->height();
 
-    double dataRange = m_maxVoltage;
-    double scaleFactor = height * 0.5 / dataRange;
     double centerY = m_baseLinePosition;
 
     int x1 = m_lastDrawnX;
@@ -302,7 +301,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     double voltage = m_ecgData[index];
     int y1 = m_lastDrawnY;
-    int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * scaleFactor);
+    int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
 
     waveformPainter.drawLine(x1, y1, x2, y2);
 

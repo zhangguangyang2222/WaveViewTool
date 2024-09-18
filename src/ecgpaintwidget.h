@@ -65,6 +65,7 @@ private:
     int m_voltageMvPerGridY;
     int m_maxVoltage;
     int m_timeMsPerGridX;
+    int m_intervalTimeUs;
     int m_lastVoltage;
 
     QPixmap m_gridPixmap;
@@ -74,5 +75,6 @@ private:
     int m_baseLinePosition;
 
     QFont m_paintFont;
+    double m_scaleFactor;
 };
 

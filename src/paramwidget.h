@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QPushButton>
 #include <QComboBox>
+#include <QLineEdit>
 
 #define INI_CONFIG_FILENAME "./resource/config/clientcpp.ini"
 struct EcgParam
@@ -20,6 +21,7 @@ struct EcgParam
     int ecg_voltage_per_grid;
     int ecg_max_voltage;
     int ecg_time_per_grid;
+    int ecg_interval_time;
 };
 
 class ParamWidget : public QDialog
@@ -66,6 +68,7 @@ private:
     QComboBox* m_ecgVoltagePerGrid;
     QComboBox* m_ecgMaxVoltage;
     QComboBox* m_ecgTimePerGrid;
+    QLineEdit* m_ecgIntervalTime;
 
     QPushButton* m_saveParamButton;
     QPushButton* m_resetParamButton;
