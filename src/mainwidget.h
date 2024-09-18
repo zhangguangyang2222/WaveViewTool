@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QComboBox>
+#include <QSlider>
 #include "devicedriver.h"
 #include "ecgpaintwidget.h"
 #include "paramwidget.h"
@@ -35,13 +36,14 @@ private:
     QPushButton* m_startReceive;
     QPushButton* m_connectButton;
     QPushButton* m_pauseButton;
-    QPushButton* disconnectButton;
+    QPushButton* m_disconnectButton;
     QPushButton* m_configParamButton;
     QComboBox* m_comBox;
     EcgPaintWidget* m_ecgPaintWidget;
     ParamWidget* m_paramWidget;
     QLabel* m_receiveByteNumber;
     QLabel* m_DrawnByteNumber;
+    QSlider* m_baseLineSlider;
     int m_receiveBytes;
     int m_drawnBytes;
 };

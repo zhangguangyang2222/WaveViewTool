@@ -36,7 +36,6 @@ public slots:
 
 signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
-    void ecgStopGenerate();
     void updateBytes(int);
 
 private slots:
@@ -46,15 +45,12 @@ private slots:
 private:
     void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
     void sendEcgLevel();
+    void resetFlag();
 
-    QFile file;
-    QTextStream in;
     QVector<short> m_ecgData;
-    int maxValue = 0;
     QSerialPort* m_serialPort;
-    bool isSerialOpen = false;
     QPushButton* m_connectButton;
-    QPushButton* disconnectButton;
+    QPushButton* m_disconnectButton;
     QComboBox* m_comBox;
     
     bool m_headerChecked =false;

@@ -10,8 +10,11 @@ int main(int argc, char* argv[])
     QApplication::setApplicationName("单道仪心电图示工具V1.3");
     QApplication::setWindowIcon(QIcon(":/DemoForSingleLeadEcgView/resource/ecg.jpg"));
     qRegisterMetaType<QVector<short>>("QVector<short>");
-    MainWidget ecgWidget;
-    ecgWidget.setStyleSheet(
+    MainWidget mainWidget;
+    mainWidget.setStyleSheet(
+            "QWidget {"
+            "    background-color: rgb(220, 220, 220);"
+            "}"
             "QPushButton {"
             "    width: 75px;"
             "    height: 24px;"
@@ -23,6 +26,6 @@ int main(int argc, char* argv[])
             "    background: rgb(80, 80, 80);"
             "}"
     );
-    ecgWidget.show();
+    mainWidget.show();
     return a.exec();
 }

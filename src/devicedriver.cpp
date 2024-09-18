@@ -11,6 +11,7 @@ unsigned char stopNoticeCmd[7] = { 0x0A, 0x09, 0x02, 0x00, 0xff, 0x14, 0x0F };
 
 DeviceDriver::DeviceDriver()
 {
+    m_ecgWork = false;
     m_serialPort = NULL;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
@@ -51,10 +52,16 @@ void DeviceDriver::setPortName(QString portName)
     m_portName = portName;
 }
 
+void DeviceDriver::resetFlag()
+{
+    m_ecgWork = false;
+    m_isSetEcgLevel = false;
+    m_startHeaderChecked = false;
+    m_serialPort->clear();
+}
+
 void DeviceDriver::openSerialPort()
 {
-    qDebug("openSerialPort enter, current thread: %p", QThread::currentThread());
-
     if (m_serialPort->isOpen()) 
     {
         return;
@@ -72,19 +79,16 @@ void DeviceDriver::openSerialPort()
         return;
     }
 
-    isSerialOpen = true;
+    resetFlag();
     qDebug("success to open serial port");
 }
 
 void DeviceDriver::onStartReceive()
 {
     m_ecgData.clear();
-    m_headerChecked = false;
-    
     if (m_serialPort->isOpen())
     {
-        m_ecgWork = true;
-        m_serialPort->clear();
+        resetFlag();
         QByteArray qba1(reinterpret_cast<const char*>(startCmd), sizeof(startCmd));
         int writeBytesCount = m_serialPort->write(qba1);
         qDebug() << "writeBytesCount: " << writeBytesCount;
@@ -97,7 +101,6 @@ void DeviceDriver::onStartReceive()
 
 void DeviceDriver::closeSerialPort()
 {
-    qDebug("closeSerialPort enter, current thread: %p", QThread::currentThread());
     if (NULL == m_serialPort)
     {
         qDebug("serial port pointer is NULL");
@@ -113,8 +116,6 @@ void DeviceDriver::closeSerialPort()
         m_serialPort->write(qba2);
 
         QThread::msleep(100);
-
-        isSerialOpen = false;
         m_serialPort->close();
         qDebug("serial port is closed");
     }

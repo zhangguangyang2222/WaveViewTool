@@ -7,9 +7,12 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0)
 {
     setAcceptDrops(true);
-
+    m_paintFont = QPainter().font();
+    m_paintFont.setPointSize(10);
+    m_paintFont.setWeight(QFont::Bold);
     m_isPauseDrawn = false;
     m_lastDrawnY = 0;
+    m_baseLinePosition = ECG_PAINT_RECT_HEIGHT / 2;
     m_drawTimer = new QTimer(this);
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
@@ -19,9 +22,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
-
     setFixedWidth(m_viewSpanNumberValue);
-
     connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::onUpdateWaveform);
 }
 
@@ -107,12 +108,6 @@ void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
             m_drawTimer->start();
         }
     }
-}
-
-void EcgPaintWidget::onStopReceiveEcg()
-{
-    qDebug() << "call onStopReceiveEcg";
-    qDebug() << "m_ecgData total size:" << m_ecgData.size();
 }
 
 void EcgPaintWidget::dragEnterEvent(QDragEnterEvent* event)
@@ -209,6 +204,12 @@ void EcgPaintWidget::onSetMaxVoltage(QString value)
     updateGrid();
 }
 
+void EcgPaintWidget::onSetBaseLine(int value)
+{
+    m_baseLinePosition = ECG_PAINT_RECT_HEIGHT - value;
+    updateGrid();
+}
+
 void EcgPaintWidget::updateGrid()
 {
     m_gridPixmap = QPixmap(this->size());
@@ -219,9 +220,8 @@ void EcgPaintWidget::updateGrid()
     int width = this->width();
     int height = this->height();
 
-    double dataRange = m_maxVoltage;
-    double scaleFactor = height * 0.5 / dataRange;
-    double centerY = height / 2;
+    double scaleFactor = height * 0.5 / m_maxVoltage;
+    double centerY = m_baseLinePosition;
 
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
     painter.setPen(gridPen);
@@ -292,7 +292,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     double dataRange = m_maxVoltage;
     double scaleFactor = height * 0.5 / dataRange;
-    double centerY = height / 2;
+    double centerY = m_baseLinePosition;
 
     int x1 = m_lastDrawnX;
     int x2 = (m_lastDrawnX + 1) % width;
@@ -318,10 +318,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     painter.drawPixmap(0, 0, m_waveformBuffer);
 
-    QFont font = painter.font();
-    font.setPointSize(10);
-    font.setWeight(QFont::Bold);
-    painter.setFont(font);
+    painter.setFont(m_paintFont);
 
     QPen currentTextPen(QColor(243, 197, 12));
     painter.setPen(currentTextPen);

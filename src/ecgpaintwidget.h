@@ -7,6 +7,8 @@
 #include <QMimeData>
 #include "devicedriver.h"
 
+#define ECG_PAINT_RECT_HEIGHT 800
+
 class EcgPaintWidget : public QWidget
 {
     Q_OBJECT
@@ -17,7 +19,6 @@ public:
 
 public slots:
     void onProcessEcgData(const QVector<short> data);
-    void onStopReceiveEcg();
     void onResetReceive();
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
@@ -26,6 +27,7 @@ public slots:
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
     void onPauseDrawn(bool);
+    void onSetBaseLine(int);
 
 signals:
     void updateBytes(int);
@@ -69,5 +71,8 @@ private:
     QPixmap m_waveformBuffer;
 
     bool m_isPauseDrawn;
+    int m_baseLinePosition;
+
+    QFont m_paintFont;
 };
 
