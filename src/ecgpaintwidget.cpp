@@ -327,11 +327,11 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     QPen ytextPen(QColor(2, 225, 215));
     painter.setPen(ytextPen);
-    painter.drawText(width * 0.8, height - 15, "电压: " + QString::number(m_voltageMvPerGridY) + "mV");
+    painter.drawText(width * 0.8 + 100, height - 10, "电压: " + QString::number(m_voltageMvPerGridY) + "mV");
 
     QPen xtextPen(QColor(255, 255, 255));
     painter.setPen(xtextPen);
-    painter.drawText(width * 0.8 + 200, height - 15, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
+    painter.drawText(width * 0.8 + 240, height - 10, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
 
     if (!(index % 200))
     {
