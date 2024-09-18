@@ -1,6 +1,4 @@
 #include "ecgpaintwidget.h"
-#include <QApplication>
-#include <QDesktopWidget>
 #include <QDebug>
 #include <QFileDialog>
 #include "paramwidget.h"
@@ -24,7 +22,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 
     setFixedWidth(m_viewSpanNumberValue);
 
-    connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::updateWaveform);
+    connect(m_drawTimer, &QTimer::timeout, this, &EcgPaintWidget::onUpdateWaveform);
 }
 
 EcgPaintWidget::~EcgPaintWidget()
@@ -174,7 +172,7 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
 }
 
 
-void EcgPaintWidget::updateWaveform()
+void EcgPaintWidget::onUpdateWaveform()
 {
     if (m_currentPaintIndex >= m_ecgData.size() - 1)
     {

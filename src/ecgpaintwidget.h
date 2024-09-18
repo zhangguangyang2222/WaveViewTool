@@ -37,7 +37,7 @@ protected:
 
 private slots:
     void onSetViewSpan(int value);
-    void updateWaveform();
+    void onUpdateWaveform();
 
 private:
     void updateGrid();
