@@ -13,7 +13,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_isPauseDrawn = false;
     m_lastDrawnY = 0;
     m_baseLinePosition = ECG_PAINT_RECT_HEIGHT / 2;
-    m_drawTimer = new QTimer();
+    m_drawTimer = new QTimer(this);
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
@@ -29,16 +29,6 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 
 EcgPaintWidget::~EcgPaintWidget()
 {
-    if (m_drawTimer)
-    {
-        if (m_drawTimer->isActive())
-        {
-            m_drawTimer->stop();
-        }
-
-        delete m_drawTimer;
-        m_drawTimer = nullptr;
-    }
 }
 
 void EcgPaintWidget::onSetViewSpan(int value)
@@ -66,7 +56,8 @@ void EcgPaintWidget::onFlowSpeedChanged(int value)
 
 void EcgPaintWidget::onResetReceive()
 {
-    m_drawIndex = 0; 
+    m_drawIndex = 0;
+    m_currentPaintIndex = 0;
     m_drawTimer->stop(); 
     m_ecgData.clear(); 
     m_passBuffer = QPixmap(this->size());
@@ -170,6 +161,10 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
 
 void EcgPaintWidget::onUpdateWaveform()
 {
+    if (m_isPauseDrawn)
+    {
+        return;
+    }
     if (m_currentPaintIndex >= m_ecgData.size() - 1)
     {
         m_currentPaintIndex = 0;
@@ -333,8 +328,8 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     painter.setPen(xtextPen);
     painter.drawText(width * 0.8 + 240, height - 10, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
 
-    if (!(index % 200))
+    if (!(m_currentPaintIndex % 200))
     {
-        emit updateBytes(index);
+        emit updateBytes(m_currentPaintIndex);
     }
 }
