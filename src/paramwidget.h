@@ -69,5 +69,6 @@ private:
 
     QPushButton* m_saveParamButton;
     QPushButton* m_resetParamButton;
+    QDialog* m_message;
     static EcgParam s_ecgParam;
 };

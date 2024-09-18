@@ -6,6 +6,8 @@
 ParamWidget::ParamWidget(QWidget* parent)
     :QDialog(parent)
 {
+    setWindowTitle("参数配置界面");
+    m_message = NULL;
     EcgParam ecgParam = ParamWidget::getEcgParam();
 
     setAttribute(Qt::WA_DeleteOnClose);
@@ -42,6 +44,8 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveParamButton = new QPushButton("保存");
     m_resetParamButton = new QPushButton("重置");
 
+    m_resetParamButton->setAutoDefault(false);
+    m_saveParamButton->setAutoDefault(false);
     const int comboxWidth = 60;
     m_ecgSampleLevelLabel = new QLabel();
     m_ecgDeviceTimerIntervalLabel = new QLabel();
@@ -234,6 +238,20 @@ void ParamWidget::onWriteParamToFile()
     ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toInt() << 8);
     ecgMixData |= (m_ecgDeviceTimerIntervalComboBox->currentText().toInt());
     emit startEcgCapture(ecgMixData);
+
+    if (!m_message)
+    {
+        m_message = new QDialog(this);
+        m_message->setAttribute(Qt::WA_DeleteOnClose);
+        m_message->setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+        m_message->setMinimumWidth(160);
+        m_message->setWindowTitle("消息");
+        QVBoxLayout* layout = new QVBoxLayout(m_message);
+        layout->addWidget(new QLabel("保存成功"));
+    }
+
+    m_message->exec();
+    m_message = NULL;
 }
 
 void ParamWidget::onSetFlowSpeed(int value)
