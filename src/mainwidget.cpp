@@ -9,15 +9,14 @@ MainWidget::MainWidget(QWidget* parent)
     : QWidget(parent)
 {
     m_ecgPaintWidget = new EcgPaintWidget(this);
-    m_ecgPaintWidget->show();
     m_paramWidget = NULL;
     m_receiveBytes = m_drawnBytes = 0;
     m_ecgDriver = new DeviceDriver();
     qDebug("mainthread, current thread: %p", QThread::currentThread());
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
-    this->resize(ParamWidget::getEcgParam().view_span_number + 24, screenGeometry.height() * 0.86);
-    this->move((screenGeometry.width() - this->width()) / 2, (screenGeometry.height() - this->height()) / 2 - 20);
+    this->resize(ParamWidget::getEcgParam().view_span_number + 24, screenGeometry.height() * 0.84);
+    this->move((screenGeometry.width() - this->width()) / 2, (screenGeometry.height() - this->height()) / 2 - 40);
 
     setFixedWidth(ParamWidget::getEcgParam().view_span_number + 24);
 
