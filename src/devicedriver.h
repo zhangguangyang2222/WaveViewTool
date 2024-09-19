@@ -49,9 +49,6 @@ private:
 
     QVector<short> m_ecgData;
     QSerialPort* m_serialPort;
-    QPushButton* m_connectButton;
-    QPushButton* m_disconnectButton;
-    QComboBox* m_comBox;
     
     bool m_headerChecked =false;
     QString m_portName;

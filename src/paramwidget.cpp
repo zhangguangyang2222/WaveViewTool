@@ -37,7 +37,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveSwitch->setValue(ecgParam.save_switch);
 
     m_ecgFlowSpeedLabel = new QLabel(QString::number(ecgParam.ecg_flow_speed));
-    m_voltageRangeLabel = new QLabel(QString::number(ecgParam.voltage_range * 0.2f, 'f', 2) + "倍");
+    m_voltageRangeLabel = new QLabel(QString::number((double)ecgParam.voltage_range * 0.2f, 'f', 2) + "倍");
     m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
     m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
 
@@ -125,8 +125,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_ecgTimePerGrid->setFixedWidth(comboxWidth);
 
     m_ecgIntervalTime = new QLineEdit();
+    QIntValidator* intValidator = new QIntValidator(1000, 8000, this);
+    m_ecgIntervalTime->setValidator(intValidator);
     m_ecgIntervalTime->setText(QString::number(ecgParam.ecg_interval_time));
-    m_ecgIntervalTime->setFixedWidth(comboxWidth);
+    m_ecgIntervalTime->setFixedWidth(82);
 
     QHBoxLayout* ecgSampleLeveLayout = new QHBoxLayout();
     ecgSampleLeveLayout->addWidget(new QLabel("电生理采样档位："));
@@ -279,7 +281,7 @@ void ParamWidget::onSetViewSpanNumber(int value)
 
 void ParamWidget::onSetVoltageRange(int value)
 {
-    m_voltageRangeLabel->setText(QString::number(value*0.2f, 'f', 2) + "倍");
+    m_voltageRangeLabel->setText(QString::number((double)value*0.2f, 'f', 2) + "倍");
     emit voltageRangeChanged(value);
 }
 
