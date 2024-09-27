@@ -93,12 +93,14 @@ void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
 {
     if (data.size() > 0)
     {
-        m_ecgData.append(data);
+        qInfo() << "EcgPaintWidget|new data buffer size: " << data.size();
 
-        if (!m_drawTimer->isActive())
-        {
-            m_drawTimer->start();
-        }
+        // 互斥锁保护 m_ecgData
+        QMutexLocker locker(&m_dataMutex);
+        m_ecgData.append(data);  // 将新数据添加到缓冲区
+
+        // 数据到达后立即请求重绘
+        update();  // 触发 paintEvent()
     }
 }
 
@@ -272,53 +274,67 @@ void EcgPaintWidget::updateGrid()
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
+
+    QMutexLocker locker(&m_dataMutex);  // 锁定互斥锁，防止 m_ecgData 被其他线程修改
+
     if (m_ecgData.empty())
     {
-        return;
+        return;  // 如果没有数据，返回
     }
 
     QPainter painter(this);
-    painter.drawPixmap(0, 0, m_gridPixmap);
+    painter.drawPixmap(0, 0, m_gridPixmap);  // 绘制背景网格
 
     QPainter waveformPainter(&m_waveformBuffer);
-    waveformPainter.setPen(QPen(QColor(2, 225, 215), 1.5));
+    waveformPainter.setPen(QPen(QColor(2, 225, 215), 1.5));  // 设置画笔颜色
 
     int width = this->width();
     int height = this->height();
 
-    double centerY = m_baseLinePosition;
+    double centerY = m_baseLinePosition;  // 获取基线的垂直位置
 
+    // 设置初始点
     int x1 = m_lastDrawnX;
-    int x2 = (m_lastDrawnX + 1) % width;
+    int x2 = (m_lastDrawnX + 1) % width;  // x 坐标循环使用屏幕宽度
 
-    int index = m_currentPaintIndex;
-    int nextIndex = m_currentPaintIndex + 1;
-
-    double voltage = m_ecgData[index];
-    int y1 = m_lastDrawnY;
-    int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
-
-    waveformPainter.drawLine(x1, y1, x2, y2);
-
-    m_lastDrawnX = x2;
-    m_lastDrawnY = y2;
-    m_currentPaintIndex = nextIndex;
-
-    if (m_lastDrawnX >= width - 1)
+    // 从数据缓冲区中读取数据并绘制
+    for (int i = m_currentPaintIndex; i < m_ecgData.size(); ++i)
     {
-        m_lastDrawnX = 0;
-        m_waveformBuffer.fill(Qt::transparent);
+        double voltage = m_ecgData[i];  // 获取电压数据
+        int y1 = m_lastDrawnY;
+        int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);  // 计算 y 坐标
+
+        // 绘制心电图线条
+        waveformPainter.drawLine(x1, y1, x2, y2);
+
+        // 更新下一个点的坐标
+        x1 = x2;
+        x2 = (x2 + 1) % width;
+
+        m_lastDrawnY = y2;
+        m_lastDrawnX = x2;
+
+        // 如果到达屏幕右边缘，则清空波形缓冲区并从左侧重新开始绘制
+        if (x2 == 0)
+        {
+            m_waveformBuffer.fill(Qt::transparent);  // 清空缓冲区
+        }
     }
 
+    // 更新当前绘制索引
+    m_currentPaintIndex = m_ecgData.size();
+
+    // 将缓冲区的波形绘制到屏幕上
     painter.drawPixmap(0, 0, m_waveformBuffer);
 
+    // 显示当前电压和时间信息
     painter.setFont(m_paintFont);
 
     QPen currentTextPen(QColor(243, 197, 12));
     painter.setPen(currentTextPen);
 
     painter.fillRect(width * 0.8 + 200, 0, 180, 20, Qt::black);
-    painter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(voltage, 'f', 1) + " mV");
+    painter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(m_ecgData.last(), 'f', 1) + " mV");
 
     QPen ytextPen(QColor(2, 225, 215));
     painter.setPen(ytextPen);
@@ -327,9 +343,4 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     QPen xtextPen(QColor(255, 255, 255));
     painter.setPen(xtextPen);
     painter.drawText(width * 0.8 + 240, height - 10, "时间: " + QString::number(m_timeMsPerGridX) + "ms");
-
-    if (!(m_currentPaintIndex % 200))
-    {
-        emit updateBytes(m_currentPaintIndex);
-    }
 }

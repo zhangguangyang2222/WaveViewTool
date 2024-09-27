@@ -5,6 +5,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
+#include <QMutexLocker>
 #include "devicedriver.h"
 
 #define ECG_PAINT_RECT_HEIGHT 800
@@ -76,5 +77,6 @@ private:
 
     QFont m_paintFont;
     double m_scaleFactor;
+    QMutex m_dataMutex;
 };
 
