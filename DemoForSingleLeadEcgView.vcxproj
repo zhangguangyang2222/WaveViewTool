@@ -98,6 +98,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\localfiledriver.cpp" />
     <ClCompile Include="src\paramwidget.cpp" />
     <ClCompile Include="src\ecgpaintwidget.cpp" />
     <ClCompile Include="src\devicedriver.cpp" />
@@ -128,6 +129,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="resource.h" />
+    <QtMoc Include="src\localfiledriver.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="DemoForSingleLeadEcgView.rc" />

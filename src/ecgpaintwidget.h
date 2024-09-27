@@ -7,6 +7,7 @@
 #include <QMimeData>
 #include <QMutexLocker>
 #include "devicedriver.h"
+#include "localfiledriver.h"
 
 #define ECG_PAINT_RECT_HEIGHT 800
 
@@ -32,6 +33,7 @@ public slots:
 
 signals:
     void updateBytes(int);
+    void haveEcgDataInSerialPort(const QVector<short> data);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -40,7 +42,6 @@ protected:
 
 private slots:
     void onSetViewSpan(int value);
-    void onUpdateWaveform();
 
 private:
     void updateGrid();
@@ -49,7 +50,6 @@ private:
     QTextStream in;
     QVector<short> m_ecgData;
     int maxValue = 0;
-    QTimer* m_drawTimer;
     int m_drawIndex = 0;
     int m_scaleValue = 5;
     int m_currentPaintIndex = 0;
@@ -78,5 +78,7 @@ private:
     QFont m_paintFont;
     double m_scaleFactor;
     QMutex m_dataMutex;
+    QVector<short> m_ecgDataSegment;
+    LocalFileDriver* m_localFileDriver;
 };
 
