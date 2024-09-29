@@ -69,8 +69,6 @@ void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
 {
     if (data.size() > 0)
     {
-        qInfo() << "EcgPaintWidget|new data buffer size: " << data.size();
-
         QMutexLocker locker(&m_dataMutex);
         m_ecgData.append(data);  // 将新数据添加到缓冲区
 
@@ -241,16 +239,16 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
             waveformPainter.drawLine(x1, y1, x2, y2);
         }
 
+        if (x1 * x2 == 0)
+        {
+            m_waveformBuffer.fill(Qt::transparent);
+        }
+
         x1 = x2;
         x2 = (x2 + 1) % width;
 
         m_lastDrawnY = y2;
         m_lastDrawnX = x2;
-
-        if (x2 == 0)
-        {
-            m_waveformBuffer.fill(Qt::transparent);
-        }
     }
 
     m_currentPaintIndex = m_ecgData.size();
