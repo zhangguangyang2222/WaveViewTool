@@ -71,6 +71,7 @@ private:
 
     QPixmap m_gridPixmap;
     QPixmap m_waveformBuffer;
+    QPixmap m_cachedPixmap;
 
     bool m_isPauseDrawn;
     int m_baseLinePosition;
@@ -78,7 +79,6 @@ private:
     QFont m_paintFont;
     double m_scaleFactor;
     QMutex m_dataMutex;
-    QVector<short> m_ecgDataSegment;
     LocalFileDriver* m_localFileDriver;
 };
 

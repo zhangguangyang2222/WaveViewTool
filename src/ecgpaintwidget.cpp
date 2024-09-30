@@ -63,6 +63,7 @@ void EcgPaintWidget::onResetReceive()
 void EcgPaintWidget::onPauseDrawn(bool on)
 {
     m_isPauseDrawn = !m_isPauseDrawn;
+    m_cachedPixmap = grab();
 }
 
 void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
@@ -70,18 +71,12 @@ void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
     if (data.size() > 0)
     {
         QMutexLocker locker(&m_dataMutex);
-        m_ecgData.append(data);  // 将新数据添加到缓冲区
+        m_ecgData.append(data);
 
-        // 当缓冲区大小超过可显示的最大数量时，丢弃最老的数据
-        //int maxDataSize = this->width();  // 假设屏幕宽度为数据点上限
-        //if (m_ecgData.size() > maxDataSize)
-        //{
-        //    m_ecgData = m_ecgData.mid(m_ecgData.size() - maxDataSize);  // 保留最新的数据
-        //}
-
-        // 数据到达后立即请求重绘
-        update();  // 触发 paintEvent()
-        m_ecgDataSegment.clear();
+        if (!m_isPauseDrawn)
+        {
+            update();
+        }
     }
 }
 
@@ -206,7 +201,13 @@ void EcgPaintWidget::updateGrid()
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
-
+    if (m_isPauseDrawn)
+    {
+        QPainter painter(this);
+        painter.drawPixmap(0, 0, m_cachedPixmap);
+        
+        return;
+    }
     QMutexLocker locker(&m_dataMutex);
 
     if (m_ecgData.empty())
@@ -230,6 +231,10 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     for (int i = m_currentPaintIndex; i < m_ecgData.size(); ++i)
     {
+        if (m_isPauseDrawn)
+        {
+            return;
+        }
         double voltage = m_ecgData[i];
         int y1 = m_lastDrawnY;
         int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
