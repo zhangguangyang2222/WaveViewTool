@@ -48,7 +48,6 @@ void LocalFileDriver::sendEcgDataSegment()
     }
 
     file.close();
-    qInfo() << "offlineSendSegmentEcg|thread id:" << QThread::currentThreadId();
     QVector<short> ecgDataSegment;
     for (int i = 0; i < m_ecgData.size(); i++)
     {
@@ -60,4 +59,6 @@ void LocalFileDriver::sendEcgDataSegment()
             ecgDataSegment.clear();
         }
     }
+
+    emit haveEcgDataInSerialPort(ecgDataSegment);
 }

@@ -250,10 +250,9 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
 
         x1 = x2;
-        x2 = (x2 + 1) % width;
-
         m_lastDrawnY = y2;
         m_lastDrawnX = x2;
+        x2 = (x2 + 1) % width;
     }
 
     m_currentPaintIndex = m_ecgData.size();
