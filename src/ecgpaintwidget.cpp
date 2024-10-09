@@ -4,9 +4,10 @@
 #include "paramwidget.h"
 
 EcgPaintWidget::EcgPaintWidget(QWidget* parent)
-    : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0), m_lastDrawnY(0)
+    : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0), m_lastDrawnY(0), m_drawnNumber(0)
 {
     setAcceptDrops(true);
+    m_localFileDriver = NULL;
     m_paintFont = QPainter().font();
     m_paintFont.setPointSize(10);
     m_paintFont.setWeight(QFont::Bold);
@@ -16,6 +17,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
     m_viewSpanNumberValue = ecgParam.view_span_number;
+    m_sampleRateValue = ecgParam.sample_rate;
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
@@ -25,6 +27,11 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 
 EcgPaintWidget::~EcgPaintWidget()
 {
+    if (m_localFileDriver)
+    {
+        delete m_localFileDriver;
+        m_localFileDriver = NULL;
+    }
 }
 
 void EcgPaintWidget::onSetViewSpan(int value)
@@ -48,9 +55,14 @@ void EcgPaintWidget::onFlowSpeedChanged(int value)
     m_flowSpeedValue = value;
 }
 
+void EcgPaintWidget::onSampleRateChanged(int value)
+{
+    m_sampleRateValue = value;
+}
 
 void EcgPaintWidget::onResetReceive()
 {
+    m_drawnNumber = 0;
     m_drawIndex = 0;
     m_currentPaintIndex = 0;
     m_ecgData.clear(); 
@@ -107,8 +119,10 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     m_passBuffer.fill(QColor(0, 0, 0));
 
     file.close();
+    onResetReceive();
     m_localFileDriver = new LocalFileDriver(fileName);
     connect(m_localFileDriver, &LocalFileDriver::haveEcgDataInSerialPort, this, &EcgPaintWidget::onProcessEcgData);
+    connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
 }
 
 void EcgPaintWidget::onSetVoltageMvPerGridY(QString value)
@@ -133,6 +147,11 @@ void EcgPaintWidget::onSetBaseLine(int value)
 {
     m_baseLinePosition = ECG_PAINT_RECT_HEIGHT - value;
     updateGrid();
+}
+
+void EcgPaintWidget::onUpdateDrawnBytes(int num)
+{
+    m_drawnNumber += num;
 }
 
 void EcgPaintWidget::updateGrid()
@@ -229,7 +248,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int x1 = m_lastDrawnX;
     int x2 = (m_lastDrawnX + 1) % width;
 
-    for (int i = m_currentPaintIndex; i < m_ecgData.size(); ++i)
+    for (int i = m_currentPaintIndex; i < m_ecgData.size(); i+=m_sampleRateValue)
     {
         if (m_isPauseDrawn)
         {
@@ -264,6 +283,9 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     painter.fillRect(width * 0.8 + 200, 0, 180, 20, Qt::black);
     painter.drawText(width * 0.8 + 200, 15, "当前值: " + QString::number(m_ecgData.last(), 'f', 1) + " mV");
+
+    painter.fillRect(width * 0.8 + 100, 0, 100, 20, Qt::black);
+    painter.drawText(width * 0.8 + 100, 15, "数量: " + QString::number(m_drawnNumber));
 
     QPen ytextPen(QColor(2, 225, 215));
     painter.setPen(ytextPen);

@@ -19,8 +19,7 @@ public:
     ~MainWidget();
 
 public slots:
-    void onUpdateReceiveBytes(int);
-    void onUpdateDrawnBytes(int);
+    void onUpdateReceiveNumber(int);
 
 signals:
     void setPauseStatus(bool);
@@ -41,9 +40,7 @@ private:
     QComboBox* m_comBox;
     EcgPaintWidget* m_ecgPaintWidget;
     ParamWidget* m_paramWidget;
-    QLabel* m_receiveByteNumber;
-    QLabel* m_DrawnByteNumber;
+    QLabel* m_receiveNumberLabel;
     QSlider* m_baseLineSlider;
-    int m_receiveBytes;
-    int m_drawnBytes;
+    int m_receiveNumber;
 };

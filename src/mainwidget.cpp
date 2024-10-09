@@ -9,7 +9,7 @@ MainWidget::MainWidget(QWidget* parent)
     : QWidget(parent)
 {
     m_paramWidget = NULL;
-    m_receiveBytes = m_drawnBytes = 0;
+    m_receiveNumber = 0;
     m_ecgDriver = new DeviceDriver();
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
@@ -54,10 +54,8 @@ MainWidget::MainWidget(QWidget* parent)
     m_pauseButton->setObjectName("暂停");
 
     QVBoxLayout* labelLayout = new QVBoxLayout();
-    m_receiveByteNumber = new QLabel();
-    m_DrawnByteNumber = new QLabel();
-    labelLayout->addWidget(m_receiveByteNumber);
-    labelLayout->addWidget(m_DrawnByteNumber);
+    m_receiveNumberLabel = new QLabel();
+    labelLayout->addWidget(m_receiveNumberLabel);
 
     QHBoxLayout* hLayout = new QHBoxLayout();
     hLayout->addStretch();
@@ -88,17 +86,17 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
     connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onSetPortName);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
-    connect(m_startReceive, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onStartReceive);
     connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
     connect(m_pauseButton, &QPushButton::clicked, this, &MainWidget::onUpdatePauseButtonStatus);
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
+    connect(m_startReceive, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onStartReceive);
     connect(m_startReceive, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetReceive);
     connect(m_startReceive, &QPushButton::clicked, this, &MainWidget::onResetBytes);
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
-    connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveBytes);
-    connect(m_ecgPaintWidget, &EcgPaintWidget::updateBytes, this, &MainWidget::onUpdateDrawnBytes);
+    connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
+    connect(m_ecgDriver, &DeviceDriver::updateBytes, m_ecgPaintWidget, &EcgPaintWidget::onUpdateDrawnBytes);
 }
 
 MainWidget::~MainWidget()
@@ -119,6 +117,7 @@ void MainWidget::onOpenParamWidget()
         connect(m_paramWidget, &ParamWidget::startEcgCapture, m_ecgDriver, &DeviceDriver::onSetEcgParam);
         connect(m_paramWidget, &ParamWidget::voltageRangeChanged, m_ecgPaintWidget, &EcgPaintWidget::onVoltageRangeChanged);
         connect(m_paramWidget, &ParamWidget::viewSpanNumberChanged, m_ecgPaintWidget, &EcgPaintWidget::onViewSpanNumberChanged);
+        connect(m_paramWidget, &ParamWidget::sampleRateChanged, m_ecgPaintWidget, &EcgPaintWidget::onSampleRateChanged);
         connect(m_paramWidget, &ParamWidget::flowSpeedChanged, m_ecgPaintWidget, &EcgPaintWidget::onFlowSpeedChanged);
         connect(m_paramWidget, &ParamWidget::finished, [this]() {m_paramWidget = NULL; });
         connect(m_paramWidget, &ParamWidget::ecgVoltagePerGrid, m_ecgPaintWidget, &EcgPaintWidget::onSetVoltageMvPerGridY);
@@ -151,19 +150,13 @@ void MainWidget::onUpdatePauseButtonStatus()
     }
 }
 
-void MainWidget::onUpdateReceiveBytes(int bytes)
+void MainWidget::onUpdateReceiveNumber(int num)
 {
-    m_receiveBytes += bytes;
-    m_receiveByteNumber->setText("     串口字节数：" + QString::number(m_receiveBytes));
-}
-
-void MainWidget::onUpdateDrawnBytes(int bytes)
-{
-    m_drawnBytes = bytes;
-    m_DrawnByteNumber->setText("     显示字节数：" + QString::number(m_drawnBytes));
+    m_receiveNumber += num;
+    m_receiveNumberLabel->setText("     接收数量：" + QString::number(m_receiveNumber));
 }
 
 void MainWidget::onResetBytes()
 {
-    m_receiveBytes = m_drawnBytes = 0;
+    m_receiveNumber = 0;
 }

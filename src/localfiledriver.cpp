@@ -55,10 +55,12 @@ void LocalFileDriver::sendEcgDataSegment()
         if (!(i % 16))
         {
             emit haveEcgDataInSerialPort(ecgDataSegment);
+            emit updateBytes(ecgDataSegment.size());
             QThread::msleep(10);
             ecgDataSegment.clear();
         }
     }
 
+    emit updateBytes(ecgDataSegment.size());
     emit haveEcgDataInSerialPort(ecgDataSegment);
 }

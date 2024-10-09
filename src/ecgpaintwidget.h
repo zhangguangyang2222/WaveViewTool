@@ -25,11 +25,13 @@ public slots:
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
+    void onSampleRateChanged(int);
     void onSetVoltageMvPerGridY(QString);
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
     void onPauseDrawn(bool);
     void onSetBaseLine(int);
+    void onUpdateDrawnBytes(int);
 
 signals:
     void updateBytes(int);
@@ -62,6 +64,7 @@ private:
     int m_voltageRangeValue;
     int m_viewSpanNumberValue;
     int m_flowSpeedValue;
+    int m_sampleRateValue;
 
     int m_voltageMvPerGridY;
     int m_maxVoltage;
@@ -80,5 +83,6 @@ private:
     double m_scaleFactor;
     QMutex m_dataMutex;
     LocalFileDriver* m_localFileDriver;
+    int m_drawnNumber;
 };
 

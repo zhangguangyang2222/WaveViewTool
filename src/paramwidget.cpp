@@ -30,6 +30,12 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_viewSpanNumber->setMaximum(2000);
     m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
+    m_sampleRate = new QSlider(Qt::Horizontal);
+    m_sampleRate->setMaximumWidth(200);
+    m_sampleRate->setMinimum(1);
+    m_sampleRate->setMaximum(5);
+    m_sampleRate->setValue(ecgParam.sample_rate);
+
     m_saveSwitch = new QSlider(Qt::Horizontal);
     m_saveSwitch->setMaximumWidth(40);
     m_saveSwitch->setMinimum(0);
@@ -40,6 +46,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_voltageRangeLabel = new QLabel(QString::number((double)ecgParam.voltage_range * 0.2f, 'f', 2) + "倍");
     m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
     m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
+    m_sampleRateLabel = new QLabel(QString::number(ecgParam.sample_rate));
 
     m_saveParamButton = new QPushButton("保存");
     m_resetParamButton = new QPushButton("重置");
@@ -175,6 +182,11 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_voltageRangeLayout->addWidget(m_voltageRange);
     m_voltageRangeLayout->addWidget(m_voltageRangeLabel);
 
+    QHBoxLayout* m_sampleRateLayout = new QHBoxLayout();
+    m_sampleRateLayout->addWidget(new QLabel("软采样率：    "));
+    m_sampleRateLayout->addWidget(m_sampleRate);
+    m_sampleRateLayout->addWidget(m_sampleRateLabel);
+
     QHBoxLayout* m_saveSwitchLayout = new QHBoxLayout();
     m_saveSwitchLayout->addWidget(new QLabel("保存：  "));
     m_saveSwitchLayout->addWidget(m_saveSwitch, Qt::AlignLeft);
@@ -189,6 +201,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(viewSpanNumberLayout);
     vlayout->addLayout(ecgFlowSpeedLayout);
     vlayout->addLayout(m_voltageRangeLayout);
+    vlayout->addLayout(m_sampleRateLayout);
     vlayout->addLayout(m_saveSwitchLayout);
     vlayout->addLayout(ecgSampleLeveLayout);
     vlayout->addLayout(ecgDeviceTimerIntervalLayout);
@@ -204,6 +217,7 @@ ParamWidget::ParamWidget(QWidget* parent)
 
     connect(m_ecgFlowSpeed, &QSlider::valueChanged, this, &ParamWidget::onSetFlowSpeed);
     connect(m_viewSpanNumber, &QSlider::valueChanged, this, &ParamWidget::onSetViewSpanNumber);
+    connect(m_sampleRate, &QSlider::valueChanged, this, &ParamWidget::onSetSampleRate);
     connect(m_voltageRange, &QSlider::valueChanged, this, &ParamWidget::onSetVoltageRange);
     connect(m_saveSwitch, &QSlider::valueChanged, this, &ParamWidget::onSetSaveStatus);
     connect(m_saveParamButton, &QPushButton::clicked, this, &ParamWidget::onWriteParamToFile);
@@ -221,6 +235,7 @@ void ParamWidget::onResetParam()
     m_voltageRange->setValue(5);
     m_saveSwitch->setValue(0);
     m_viewSpanNumber->setValue(1800);
+    m_sampleRate->setValue(1);
 
     m_ecgSampleLevelComboBox->setCurrentText("9");
     m_ecgDeviceTimerIntervalComboBox->setCurrentText("8");
@@ -238,6 +253,7 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/voltage_range", QString::number(m_voltageRange->value()));
     settings.setValue("EcgParam/save_switch", QString::number(m_saveSwitch->value()));
     settings.setValue("EcgParam/view_span_number", QString::number(m_viewSpanNumber->value()));
+    settings.setValue("EcgParam/sample_rate", QString::number(m_sampleRate->value()));
     settings.setValue("EcgParam/ecg_sample_level", m_ecgSampleLevelComboBox->currentText());
     settings.setValue("EcgParam/ecg_device_timer_interval", m_ecgDeviceTimerIntervalComboBox->currentText());
     settings.setValue("EcgParam/ecg_amp_param", m_ecgAmpParamComboBox->currentText());
@@ -285,6 +301,12 @@ void ParamWidget::onSetVoltageRange(int value)
     emit voltageRangeChanged(value);
 }
 
+void ParamWidget::onSetSampleRate(int value)
+{
+    m_sampleRateLabel->setText(QString::number(value));
+    emit sampleRateChanged(value);
+}
+
 void ParamWidget::onSetSaveStatus(int value)
 {
     QString zhString = value ? "开" : "关";
@@ -301,6 +323,7 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.voltage_range = settings.value("EcgParam/voltage_range").toString().toInt();
     s_ecgParam.save_switch = settings.value("EcgParam/save_switch").toString().toInt();
     s_ecgParam.view_span_number = settings.value("EcgParam/view_span_number").toString().toInt();
+    s_ecgParam.sample_rate = settings.value("EcgParam/sample_rate").toString().toInt();
     s_ecgParam.ecg_sample_level = settings.value("EcgParam/ecg_sample_level").toString().toInt();
     s_ecgParam.ecg_device_timer_interval = settings.value("EcgParam/ecg_device_timer_interval").toString().toInt();
     s_ecgParam.ecg_amp_param = settings.value("EcgParam/ecg_amp_param").toString().toInt();

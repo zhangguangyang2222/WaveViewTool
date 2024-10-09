@@ -15,6 +15,7 @@ struct EcgParam
     int voltage_range;
     int save_switch;
     int view_span_number;
+    int sample_rate;
     int ecg_sample_level;
     int ecg_device_timer_interval;
     int ecg_amp_param;
@@ -36,6 +37,7 @@ signals:
     void voltageRangeChanged(int);
     void viewSpanNumberChanged(int);
     void flowSpeedChanged(int);
+    void sampleRateChanged(int);
     void startEcgCapture(int level);
     void ecgVoltagePerGrid(QString);
     void ecgMaxVoltage(QString);
@@ -47,6 +49,7 @@ private slots:
     void onSetVoltageRange(int);
     void onWriteParamToFile();
     void onSetSaveStatus(int);
+    void onSetSampleRate(int);
     void onResetParam();
 
 private:
@@ -54,6 +57,7 @@ private:
     QLabel* m_voltageRangeLabel;
     QLabel* m_saveSwitchLabel;
     QLabel* m_viewSpanNumberLabel;
+    QLabel* m_sampleRateLabel;
     QLabel* m_ecgSampleLevelLabel;
     QLabel* m_ecgDeviceTimerIntervalLabel;
     QLabel* m_ecgAmpParamLabel;
@@ -62,6 +66,7 @@ private:
     QSlider* m_voltageRange;
     QSlider* m_saveSwitch;
     QSlider* m_viewSpanNumber;
+    QSlider* m_sampleRate;
     QComboBox* m_ecgSampleLevelComboBox;
     QComboBox* m_ecgDeviceTimerIntervalComboBox;
     QComboBox* m_ecgAmpParamComboBox;
