@@ -8,7 +8,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 {
     setAcceptDrops(true);
     m_localFileDriver = NULL;
-    m_paintFont = QPainter().font();
+    m_paintFont = font();
     m_paintFont.setPointSize(10);
     m_paintFont.setWeight(QFont::Bold);
     m_isPauseDrawn = false;
