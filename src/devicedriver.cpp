@@ -4,15 +4,23 @@
 #include "windows.h"
 #include "paramwidget.h"
 
-const unsigned char startCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
-const unsigned char stopCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0xFF, 0x13, 0x0F };
+const unsigned char requestECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
+const unsigned char stopECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0xFF, 0x13, 0x0F };
 unsigned char setLevelCmd[8] = { 0x0A, 0x06, 0x03, 0x0a, 0x08, 0x00, 0x22, 0x0F };
 unsigned char stopNoticeCmd[7] = { 0x0A, 0x09, 0x02, 0x00, 0xff, 0x14, 0x0F };
 
+//参数：为心电信号上发的时间设置，6000大约6S，60000大约60S
+const unsigned char verifyECGDataCmd[7] = { 0x0A, 0x07, 0x02, 0x17, 0x70, 0x9A, 0x0F };
+const unsigned char verifyECGDataCmdReply[7] = { 0x0A, 0x07, 0x02, 0x17, 0x70, 0x9A, 0x0F };
+
+//采集/暂停心电数据命令
+//const unsigned char captureCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
+//const unsigned char captureCmdReply[7] = { 0x0A, 0x08, 0x01, 0x01, 0x14, 0x0F };
+
 DeviceDriver::DeviceDriver()
 {
-    m_ecgWork = false;
     m_serialPort = NULL;
+    m_currentWorkMode = NONE_MODE;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
 
@@ -57,9 +65,8 @@ void DeviceDriver::setPortName(QString portName)
 
 void DeviceDriver::resetFlag()
 {
-    m_ecgWork = true;
-    m_isSetEcgLevel = false;
-    m_startHeaderChecked = false;
+    m_currentWorkMode = NONE_MODE;
+    m_requestECGDataReplied = false;
     m_serialPort->clear();
 }
 
@@ -92,9 +99,41 @@ void DeviceDriver::onStartReceive()
     if (m_serialPort->isOpen())
     {
         resetFlag();
-        QByteArray qba1(reinterpret_cast<const char*>(startCmd), sizeof(startCmd));
+
+        QByteArray qba1(reinterpret_cast<const char*>(requestECGDataCmd), sizeof(requestECGDataCmd));
         int writeBytesCount = m_serialPort->write(qba1);
-        qDebug() << "writeBytesCount: " << writeBytesCount;
+        if (0 > writeBytesCount)
+        {
+            qCritical("serial port write fail");
+        }
+        else
+        {
+            m_currentWorkMode = REQUEST_ECG_MODE;
+        }
+    }
+    else
+    {
+        qCritical("serial port is not open!!");
+    }
+}
+
+void DeviceDriver::onVerifyEcg()
+{
+    m_ecgData.clear();
+    if (m_serialPort->isOpen())
+    {
+        resetFlag();
+
+        QByteArray qba1(reinterpret_cast<const char*>(verifyECGDataCmd), sizeof(verifyECGDataCmd));
+        int writeBytesCount = m_serialPort->write(qba1);
+        if (0 > writeBytesCount)
+        {
+            qCritical("serial port write fail");
+        }
+        else
+        {
+            m_currentWorkMode = VERIFY_ECG_DATA_MODE;
+        }
     }
     else
     {
@@ -112,7 +151,7 @@ void DeviceDriver::closeSerialPort()
 
     if (m_serialPort->isOpen())
     {
-        QByteArray qba1(reinterpret_cast<const char*>(stopCmd), sizeof(stopCmd));
+        QByteArray qba1(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
         m_serialPort->write(qba1);
 
         QByteArray qba2(reinterpret_cast<const char*>(stopNoticeCmd), sizeof(stopNoticeCmd));
@@ -126,7 +165,7 @@ void DeviceDriver::closeSerialPort()
 
 void DeviceDriver::readData()
 {
-    if (!m_ecgWork)
+    if (NONE_MODE == m_currentWorkMode)
     {
         m_serialPort->readAll();
         return;
@@ -137,90 +176,68 @@ void DeviceDriver::readData()
     {
         rcvdata.append(m_serialPort->readAll());
 
-        if (m_isSetEcgLevel)
+        switch (m_currentWorkMode)
         {
-            if (rcvdata.size() == 12 &&
-                rcvdata.at(0) == 0x0a &&
-                rcvdata.at(1) == 0x06 &&
-                rcvdata.at(2) == 0x07 &&
-                rcvdata.at(3) == setLevelCmd[3] &&
-                rcvdata.at(4) == m_level &&
-                static_cast<unsigned char>(rcvdata.at(10)) == (static_cast<unsigned char>(rcvdata.at(0) + \
-                    rcvdata.at(1) + \
-                    rcvdata.at(2) + \
-                    rcvdata.at(3) + \
-                    rcvdata.at(4) + \
-                    rcvdata.at(5) + \
-                    rcvdata.at(6) + \
-                    rcvdata.at(7) + \
-                    rcvdata.at(8) + \
-                    rcvdata.at(9)) & 0xff) &&
-                rcvdata.at(11) == 0x0f)
+        case VERIFY_ECG_DATA_MODE:
+            if (CHECK_VERIFY_ECG_DATA_REPLY(rcvdata))
             {
-                qDebug() << "Receive Ecg Reply ...";
-            }
-            else if (rcvdata.size() == 10 &&
-                rcvdata.at(0) == 0x0a &&
-                rcvdata.at(1) == 0x07 &&
-                rcvdata.at(2) == 0x05 &&
-                static_cast<unsigned char>(rcvdata.at(8)) == (static_cast<unsigned char>(rcvdata.at(0) + \
-                    rcvdata.at(1) + \
-                    rcvdata.at(2) + \
-                    rcvdata.at(3) + \
-                    rcvdata.at(4) + \
-                    rcvdata.at(5) + \
-                    rcvdata.at(6) + \
-                    rcvdata.at(7)) & 0xff) &&
-                rcvdata.at(9) == 0x0f)
-            {
-                qDebug() << "Single Lead Ecg Device Notice To Capture Image";
-            }
-        }
-        else
-        {
-            if (!m_ecgWork)
-            {
-                onStartReceive();
+                qDebug() << "CHECK_VERIFY_ECG_DATA_REPLY success";
             }
             else
             {
-                if (!m_startHeaderChecked)
-                {
-                    if (rcvdata.at(0) == 0x0a &&
-                        rcvdata.at(1) == 0x08 &&
-                        rcvdata.at(2) == 0x01 &&
-                        rcvdata.at(3) == 0x01 &&
-                        rcvdata.at(4) == 0x14 &&
-                        rcvdata.at(5) == 0x0f)
-                    {
-                        m_startHeaderChecked = true;
-                        continue;
-                    }
-                    else
-                    {
-                        qCritical() << "Check reply failed!, Restart!" << rcvdata.toHex();
-                        continue;
-                    }
-                }
-
-                for (int i = 0; i < rcvdata.size() - 1; i += 2)
-                {
-                    unsigned char high = (unsigned char)rcvdata.at(i);
-                    unsigned char low = (unsigned char)rcvdata.at(i + 1);
-                    short value = (high << 8) | low;
-                    m_ecgData.append(ECG_SCALE(value));
-                }
-
-                emit haveEcgDataInSerialPort(m_ecgData);
-                emit updateBytes(m_ecgData.size());
-                qInfo() << "DeviceDriver|receive data size: " << m_ecgData.size();
-                if (m_saveStatus)
-                {
-                    writeECGDataToFile("./ecg_data.txt", m_ecgData);
-                }
-                m_ecgData.clear();
-
+                qCritical() << "CHECK_VERIFY_ECG_DATA_REPLY failed!";
             }
+            break;
+
+        case REQUEST_ECG_MODE:
+            // 读取ECG data模式
+            if (!m_requestECGDataReplied)
+            {
+                if (CHECK_REQUEST_ECG_DATA_REPLY(rcvdata))
+                {
+                    qDebug() << "CHECK_REQUEST_ECG_DATA_REPLY success";
+                    m_requestECGDataReplied = true;
+                    continue;
+                }
+                else
+                {
+                    qCritical() << "Check reply failed!, Restart!" << rcvdata.toHex();
+                    continue;
+                }
+            }
+
+            for (int i = 0; i < rcvdata.size() - 1; i += 2)
+            {
+                unsigned char high = (unsigned char)rcvdata.at(i);
+                unsigned char low = (unsigned char)rcvdata.at(i + 1);
+                short value = (high << 8) | low;
+                m_ecgData.append(ECG_SCALE(value));
+            }
+
+            emit haveEcgDataInSerialPort(m_ecgData);
+            emit updateBytes(m_ecgData.size());
+
+            if (m_saveStatus)
+            {
+                writeECGDataToFile("./ecg_data.txt", m_ecgData);
+            }
+            m_ecgData.clear();
+            break;
+
+        case SET_ECG_PARAM_MODE:
+            // 读取设置档位后的回复
+            if (CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_level))
+            {
+                qDebug() << "CHECK_SET_ECG_LEVEL_REPLY success";
+            }
+            else if (CHECK_NOTICE_CAPTURE_IMAGE_REPLY(rcvdata))
+            {
+                qDebug() << "Notice To Capture Image";
+            }
+            break;
+
+        default:
+            break;
         }
     }
 }
@@ -283,8 +300,7 @@ void DeviceDriver::sendEcgLevel()
         }
         else
         {
-            m_isSetEcgLevel = true;
-            m_ecgWork = true;
+            m_currentWorkMode = SET_ECG_PARAM_MODE;
         }
     }
 }

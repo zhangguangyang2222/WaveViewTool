@@ -46,6 +46,7 @@ MainWidget::MainWidget(QWidget* parent)
     }
 
     m_connectButton = new QPushButton("连接");
+    m_verifyButton = new QPushButton("校验");
     m_pauseButton = new QPushButton("暂停");
     m_disconnectButton = new QPushButton("断开");
     m_startReceive = new QPushButton("开始接收");
@@ -61,6 +62,7 @@ MainWidget::MainWidget(QWidget* parent)
     hLayout->addStretch();
     hLayout->addWidget(m_comBox);
     hLayout->addWidget(m_connectButton);
+    hLayout->addWidget(m_verifyButton);
     hLayout->addWidget(m_startReceive);
     hLayout->addWidget(m_pauseButton);
     hLayout->addWidget(m_disconnectButton);
@@ -85,6 +87,7 @@ MainWidget::MainWidget(QWidget* parent)
 
     connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
     connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onSetPortName);
+    connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
     connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
     connect(m_pauseButton, &QPushButton::clicked, this, &MainWidget::onUpdatePauseButtonStatus);

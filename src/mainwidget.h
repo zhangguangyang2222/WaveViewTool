@@ -33,6 +33,7 @@ private slots:
 private:
     DeviceDriver* m_ecgDriver;
     QPushButton* m_startReceive;
+    QPushButton* m_verifyButton;
     QPushButton* m_connectButton;
     QPushButton* m_pauseButton;
     QPushButton* m_disconnectButton;
