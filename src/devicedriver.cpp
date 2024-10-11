@@ -21,6 +21,10 @@ DeviceDriver::DeviceDriver()
 {
     m_serialPort = NULL;
     m_currentWorkMode = NONE_MODE;
+    m_requestECGDataReplied = false;
+    m_verifyECGDataReplied = false;
+    m_setECGParamReplied = false;
+    m_saveStatus = false;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
 
@@ -67,6 +71,8 @@ void DeviceDriver::resetFlag()
 {
     m_currentWorkMode = NONE_MODE;
     m_requestECGDataReplied = false;
+    m_verifyECGDataReplied = false;
+    m_setECGParamReplied = false;
     m_serialPort->clear();
 }
 
@@ -108,7 +114,7 @@ void DeviceDriver::onStartReceive()
         }
         else
         {
-            m_currentWorkMode = REQUEST_ECG_MODE;
+            m_currentWorkMode = REQUEST_ECG_DATA_MODE;
         }
     }
     else
@@ -171,7 +177,7 @@ void DeviceDriver::readData()
         return;
     }
     QByteArray rcvdata;
-
+    
     while (m_serialPort->bytesAvailable())
     {
         rcvdata.append(m_serialPort->readAll());
@@ -179,17 +185,42 @@ void DeviceDriver::readData()
         switch (m_currentWorkMode)
         {
         case VERIFY_ECG_DATA_MODE:
-            if (CHECK_VERIFY_ECG_DATA_REPLY(rcvdata))
+            //该模式是先收ECG DATA，几秒钟以后再收到回复,与下面两种模式有区别
+            if (m_verifyECGDataReplied)
             {
-                qDebug() << "CHECK_VERIFY_ECG_DATA_REPLY success";
+                if (CHECK_VERIFY_ECG_DATA_REPLY(rcvdata))
+                {
+                    qDebug() << "CHECK_VERIFY_ECG_DATA_REPLY success";
+                    m_verifyECGDataReplied = false;
+                }
+                else
+                {
+                    qCritical() << "CHECK_VERIFY_ECG_DATA_REPLY failed!";
+                }
             }
             else
             {
-                qCritical() << "CHECK_VERIFY_ECG_DATA_REPLY failed!";
+                // 已收到回复
+                if (CHECK_ECG_DATA(rcvdata))
+                {
+                    QByteArray ecgdata = rcvdata.mid(4, 16);
+                    for (int i = 0; i < ecgdata.size() - 1; i += 2)
+                    {
+                        unsigned char high = (unsigned char)ecgdata.at(i);
+                        unsigned char low = (unsigned char)ecgdata.at(i + 1);
+                        short value = (high << 8) | low;
+                        m_ecgData.append(ECG_SCALE(value));
+                    }
+
+                    emit haveEcgDataInSerialPort(m_ecgData);
+                    emit updateBytes(m_ecgData.size());
+                    m_ecgData.clear();
+                }
             }
+
             break;
 
-        case REQUEST_ECG_MODE:
+        case REQUEST_ECG_DATA_MODE:
             // 读取ECG data模式
             if (!m_requestECGDataReplied)
             {
@@ -205,34 +236,51 @@ void DeviceDriver::readData()
                     continue;
                 }
             }
-
-            for (int i = 0; i < rcvdata.size() - 1; i += 2)
+            else
             {
-                unsigned char high = (unsigned char)rcvdata.at(i);
-                unsigned char low = (unsigned char)rcvdata.at(i + 1);
-                short value = (high << 8) | low;
-                m_ecgData.append(ECG_SCALE(value));
+                if (CHECK_ECG_DATA(rcvdata))
+                {
+                    QByteArray ecgdata = rcvdata.mid(4, 16);
+                    for (int i = 0; i < ecgdata.size() - 1; i += 2)
+                    {
+                        unsigned char high = (unsigned char)ecgdata.at(i);
+                        unsigned char low = (unsigned char)ecgdata.at(i + 1);
+                        short value = (high << 8) | low;
+                        m_ecgData.append(ECG_SCALE(value));
+                    }
+
+                    emit haveEcgDataInSerialPort(m_ecgData);
+                    emit updateBytes(m_ecgData.size());
+
+                    if (m_saveStatus)
+                    {
+                        writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                    }
+                    m_ecgData.clear();
+                }
             }
 
-            emit haveEcgDataInSerialPort(m_ecgData);
-            emit updateBytes(m_ecgData.size());
-
-            if (m_saveStatus)
-            {
-                writeECGDataToFile("./ecg_data.txt", m_ecgData);
-            }
-            m_ecgData.clear();
             break;
 
         case SET_ECG_PARAM_MODE:
-            // 读取设置档位后的回复
-            if (CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_level))
+            if (!m_setECGParamReplied)
             {
-                qDebug() << "CHECK_SET_ECG_LEVEL_REPLY success";
+                // 还未收到回复...
+
+                // 读取设置档位后的回复
+                if (CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_level))
+                {
+                    qDebug() << "CHECK_SET_ECG_LEVEL_REPLY success";
+                    m_setECGParamReplied = true;
+                }
+                else if (CHECK_NOTICE_CAPTURE_IMAGE_REPLY(rcvdata))
+                {
+                    qDebug() << "Notice To Capture Image";
+                }
             }
-            else if (CHECK_NOTICE_CAPTURE_IMAGE_REPLY(rcvdata))
+            else
             {
-                qDebug() << "Notice To Capture Image";
+                // 已收到回复
             }
             break;
 
