@@ -21,7 +21,7 @@ public:
 
 public slots:
     void onProcessEcgData(const QVector<short> data);
-    void onResetReceive();
+    void onResetPaint(bool on);
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);

@@ -83,7 +83,7 @@
     (rcvdata.at(0) == 'E' && \
      rcvdata.at(1) == 'C' && \
      rcvdata.at(2) == 'G' && \
-     rcvdata.size() == 32)
+     rcvdata.size() == 16)
 
 class DeviceDriver : public QObject
 {
@@ -104,7 +104,7 @@ public slots:
     void openSerialPort();
     void closeSerialPort();
     void setPortName(QString portName);
-    void onStartReceive();
+    void onStartReceive(bool on);
     void onSetSaveStatus(int);
     void onSetEcgParam(int mixEcgData);
     void onVerifyEcg();

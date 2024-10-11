@@ -23,16 +23,17 @@ public slots:
 
 signals:
     void setPauseStatus(bool);
+    void setCaptureStatus(bool);
 
 private slots:
     void onSetPortName();
     void onOpenParamWidget();
     void onUpdatePauseButtonStatus();
-    void onResetBytes();
+    void onUpdateButtonStatus();
      
 private:
     DeviceDriver* m_ecgDriver;
-    QPushButton* m_startReceive;
+    QPushButton* m_startCaptureEcg;
     QPushButton* m_verifyButton;
     QPushButton* m_connectButton;
     QPushButton* m_pauseButton;

@@ -49,10 +49,11 @@ MainWidget::MainWidget(QWidget* parent)
     m_verifyButton = new QPushButton("校验");
     m_pauseButton = new QPushButton("暂停");
     m_disconnectButton = new QPushButton("断开");
-    m_startReceive = new QPushButton("开始接收");
+    m_startCaptureEcg = new QPushButton("开始采集");
     m_configParamButton = new QPushButton("参数配置");
 
     m_pauseButton->setObjectName("暂停");
+    m_startCaptureEcg->setObjectName("开始采集");
 
     QVBoxLayout* labelLayout = new QVBoxLayout();
     m_receiveNumberLabel = new QLabel();
@@ -63,7 +64,7 @@ MainWidget::MainWidget(QWidget* parent)
     hLayout->addWidget(m_comBox);
     hLayout->addWidget(m_connectButton);
     hLayout->addWidget(m_verifyButton);
-    hLayout->addWidget(m_startReceive);
+    hLayout->addWidget(m_startCaptureEcg);
     hLayout->addWidget(m_pauseButton);
     hLayout->addWidget(m_disconnectButton);
     hLayout->addWidget(m_configParamButton);
@@ -90,12 +91,14 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
     connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
+    
     connect(m_pauseButton, &QPushButton::clicked, this, &MainWidget::onUpdatePauseButtonStatus);
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
-    connect(m_startReceive, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onStartReceive);
-    connect(m_startReceive, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetReceive);
-    connect(m_startReceive, &QPushButton::clicked, this, &MainWidget::onResetBytes);
+
+    connect(this, &MainWidget::setCaptureStatus, m_ecgDriver, &DeviceDriver::onStartReceive);
+    connect(this, &MainWidget::setCaptureStatus, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
+    connect(m_startCaptureEcg, &QPushButton::clicked, this, &MainWidget::onUpdateButtonStatus);
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
@@ -159,7 +162,20 @@ void MainWidget::onUpdateReceiveNumber(int num)
     m_receiveNumberLabel->setText("     接收数量：" + QString::number(m_receiveNumber));
 }
 
-void MainWidget::onResetBytes()
+void MainWidget::onUpdateButtonStatus()
 {
     m_receiveNumber = 0;
+    QPushButton* button = qobject_cast<QPushButton*>(sender());
+    if ("开始采集" == button->objectName())
+    {
+        m_startCaptureEcg->setText("停止采集");
+        m_startCaptureEcg->setObjectName("停止采集");
+        emit setCaptureStatus(true);
+    }
+    else
+    {
+        m_startCaptureEcg->setText("开始采集");
+        m_startCaptureEcg->setObjectName("开始采集");
+        emit setCaptureStatus(false);
+    }
 }
