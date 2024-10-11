@@ -23,7 +23,8 @@ public slots:
 
 signals:
     void setPauseStatus(bool);
-    void setCaptureStatus(bool);
+    void startCaptureEcg();
+    void stopCaptureEcg();
 
 private slots:
     void onSetPortName();

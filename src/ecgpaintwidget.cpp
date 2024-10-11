@@ -60,19 +60,16 @@ void EcgPaintWidget::onSampleRateChanged(int value)
     m_sampleRateValue = value;
 }
 
-void EcgPaintWidget::onResetPaint(bool on)
+void EcgPaintWidget::onResetPaint()
 {
-    if (on)
-    {
-        m_drawnNumber = 0;
-        m_drawIndex = 0;
-        m_currentPaintIndex = 0;
-        m_ecgData.clear();
-        m_passBuffer = QPixmap(this->size());
-        m_passBuffer.fill(QColor(0, 0, 0));
-        updateGrid();
-        repaint();
-    }
+    m_drawnNumber = 0;
+    m_drawIndex = 0;
+    m_currentPaintIndex = 0;
+    m_ecgData.clear();
+    m_passBuffer = QPixmap(this->size());
+    m_passBuffer.fill(QColor(0, 0, 0));
+    updateGrid();
+    repaint();
 }
 
 void EcgPaintWidget::onPauseDrawn(bool on)
@@ -122,7 +119,7 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     m_passBuffer.fill(QColor(0, 0, 0));
 
     file.close();
-    onResetPaint(true);
+    onResetPaint();
     m_localFileDriver = new LocalFileDriver(fileName);
     connect(m_localFileDriver, &LocalFileDriver::haveEcgDataInSerialPort, this, &EcgPaintWidget::onProcessEcgData);
     connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);

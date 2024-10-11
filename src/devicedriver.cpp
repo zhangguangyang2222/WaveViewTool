@@ -99,41 +99,47 @@ void DeviceDriver::openSerialPort()
     qDebug("success to open serial port");
 }
 
-void DeviceDriver::onStartReceive(bool on)
+void DeviceDriver::onStartReceive()
 {
     m_ecgData.clear();
     if (m_serialPort->isOpen())
     {
-        if (on)
-        {
-            resetFlag();
+        resetFlag();
 
-            QByteArray qbaStart(reinterpret_cast<const char*>(requestECGDataCmd), sizeof(requestECGDataCmd));
-            int writeBytesCount = m_serialPort->write(qbaStart);
-            if (0 > writeBytesCount)
-            {
-                qCritical("serial port send start cmd fail");
-            }
-            else
-            {
-                m_currentWorkMode = REQUEST_ECG_DATA_MODE;
-                m_requestECGDataReplied = false;
-            }
+        QByteArray qbaStart(reinterpret_cast<const char*>(requestECGDataCmd), sizeof(requestECGDataCmd));
+        int writeBytesCount = m_serialPort->write(qbaStart);
+        if (0 > writeBytesCount)
+        {
+            qCritical("serial port send start cmd fail");
         }
         else
         {
-            QByteArray qbaStop(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
-            int writeBytesCount = m_serialPort->write(qbaStop);
-            if (0 > writeBytesCount)
-            {
-                qCritical("serial port send stop cmd fail");
-            }
-            else
-            {
-                //解析回复包也要走REQUEST_ECG_DATA_MODE模式
-                m_currentWorkMode = REQUEST_ECG_DATA_MODE;
-                m_requestECGDataReplied = false;
-            }
+            m_currentWorkMode = REQUEST_ECG_DATA_MODE;
+            m_requestECGDataReplied = false;
+        }
+
+    }
+    else
+    {
+        qCritical("serial port is not open!!");
+    }
+}
+
+void DeviceDriver::onStopReceive()
+{
+    if (m_serialPort->isOpen())
+    {
+        QByteArray qbaStop(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
+        int writeBytesCount = m_serialPort->write(qbaStop);
+        if (0 > writeBytesCount)
+        {
+            qCritical("serial port send stop cmd fail");
+        }
+        else
+        {
+            //解析回复包也要走REQUEST_ECG_DATA_MODE模式
+            m_currentWorkMode = REQUEST_ECG_DATA_MODE;
+            m_requestECGDataReplied = false;
         }
     }
     else
@@ -149,8 +155,8 @@ void DeviceDriver::onVerifyEcg()
     {
         resetFlag();
 
-        QByteArray qba1(reinterpret_cast<const char*>(verifyECGDataCmd), sizeof(verifyECGDataCmd));
-        int writeBytesCount = m_serialPort->write(qba1);
+        QByteArray qba(reinterpret_cast<const char*>(verifyECGDataCmd), sizeof(verifyECGDataCmd));
+        int writeBytesCount = m_serialPort->write(qba);
         if (0 > writeBytesCount)
         {
             qCritical("serial port write fail");
@@ -192,10 +198,10 @@ void DeviceDriver::sendEcgLevel()
     setLevelCmd[5] = m_ampParam;
     setLevelCmd[6] = setLevelCmd[0] + setLevelCmd[1] + setLevelCmd[2] + setLevelCmd[3] + setLevelCmd[4] + setLevelCmd[5];
 
-    QByteArray qba1(reinterpret_cast<const char*>(setLevelCmd), sizeof(setLevelCmd));
+    QByteArray qba(reinterpret_cast<const char*>(setLevelCmd), sizeof(setLevelCmd));
     if (m_serialPort && m_serialPort->isOpen())
     {
-        writeBytesCount = m_serialPort->write(qba1);
+        writeBytesCount = m_serialPort->write(qba);
         if (0 > writeBytesCount)
         {
             qCritical("serial port write fail");
@@ -218,8 +224,8 @@ void DeviceDriver::closeSerialPort()
 
     if (m_serialPort->isOpen())
     {
-        QByteArray qba1(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
-        m_serialPort->write(qba1);
+        QByteArray qba(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
+        m_serialPort->write(qba);
 
         QByteArray qba2(reinterpret_cast<const char*>(stopNoticeCmd), sizeof(stopNoticeCmd));
         m_serialPort->write(qba2);
@@ -229,6 +235,18 @@ void DeviceDriver::closeSerialPort()
         qDebug("serial port is closed");
     }
 }
+
+void print(QByteArray& byteArray)
+{
+    QString result;
+    for (int i = 0; i < byteArray.size(); ++i)
+    {
+        result += QString("%1 ").arg(static_cast<unsigned char>(byteArray[i]), 2, 16, QChar('0')).toUpper();
+    }
+
+    qDebug() << result.trimmed();  // 打印：48 65 6C 6C 6F 20 57 6F 72 6C 64
+}
+
 
 void DeviceDriver::readData()
 {
@@ -249,7 +267,10 @@ void DeviceDriver::readData()
             //该模式是先收ECG DATA，几秒钟以后再收到回复,与下面两种模式有区别
             if (CHECK_ECG_DATA(rcvdata))
             {
-                qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << rcvdata.at(3);
+                //qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << QString("%1 ").arg(static_cast<unsigned char>(rcvdata[3]), 2, 16, QChar('0')).toUpper();;
+                //qDebug() << "rcvdata size:" << rcvdata.size();
+                //print(rcvdata);
+
                 QByteArray ecgdata = rcvdata.mid(4, 12);
                 for (int i = 0; i < ecgdata.size() - 1; i += 2)
                 {

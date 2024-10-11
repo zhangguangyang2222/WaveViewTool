@@ -89,6 +89,7 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
     connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onSetPortName);
     connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
+    connect(m_verifyButton, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
     connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
     
@@ -96,8 +97,9 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
 
-    connect(this, &MainWidget::setCaptureStatus, m_ecgDriver, &DeviceDriver::onStartReceive);
-    connect(this, &MainWidget::setCaptureStatus, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
+    connect(this, &MainWidget::startCaptureEcg, m_ecgDriver, &DeviceDriver::onStartReceive);
+    connect(this, &MainWidget::stopCaptureEcg, m_ecgDriver, &DeviceDriver::onStopReceive);
+    connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
     connect(m_startCaptureEcg, &QPushButton::clicked, this, &MainWidget::onUpdateButtonStatus);
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
@@ -170,12 +172,12 @@ void MainWidget::onUpdateButtonStatus()
     {
         m_startCaptureEcg->setText("停止采集");
         m_startCaptureEcg->setObjectName("停止采集");
-        emit setCaptureStatus(true);
+        emit startCaptureEcg();
     }
     else
     {
         m_startCaptureEcg->setText("开始采集");
         m_startCaptureEcg->setObjectName("开始采集");
-        emit setCaptureStatus(false);
+        emit stopCaptureEcg();
     }
 }

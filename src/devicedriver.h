@@ -104,7 +104,8 @@ public slots:
     void openSerialPort();
     void closeSerialPort();
     void setPortName(QString portName);
-    void onStartReceive(bool on);
+    void onStartReceive();
+    void onStopReceive();
     void onSetSaveStatus(int);
     void onSetEcgParam(int mixEcgData);
     void onVerifyEcg();
