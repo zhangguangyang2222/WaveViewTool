@@ -113,6 +113,7 @@ public slots:
 signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
     void updateBytes(int);
+    void verifyEcgStatus(bool);
 
 private slots:
     //void connectCom();

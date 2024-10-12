@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QComboBox>
 #include <QSlider>
+#include <QDialog>
 #include "devicedriver.h"
 #include "ecgpaintwidget.h"
 #include "paramwidget.h"
@@ -20,6 +21,7 @@ public:
 
 public slots:
     void onUpdateReceiveNumber(int);
+    void onVerifyEcgStatus(bool);
 
 signals:
     void setPauseStatus(bool);
@@ -27,12 +29,20 @@ signals:
     void stopCaptureEcg();
 
 private slots:
-    void onSetPortName();
+    void onConnectBtnClicked();
     void onOpenParamWidget();
     void onUpdatePauseButtonStatus();
-    void onUpdateButtonStatus();
+    void onCaptureBtnChanged();
+    void onStartVerifyEcg();
+    void execMsgDialog(QString& text);
      
 private:
+    void disableAllButton();
+    void onDisconnectBtnChanged();
+
+    const int m_defaultTimerInterval = 3000;
+    QDialog* m_messageDlg;
+    QString m_messageText;
     DeviceDriver* m_ecgDriver;
     QPushButton* m_startCaptureEcg;
     QPushButton* m_verifyButton;
@@ -46,4 +56,5 @@ private:
     QLabel* m_receiveNumberLabel;
     QSlider* m_baseLineSlider;
     int m_receiveNumber;
+    bool m_deviceReplied;
 };

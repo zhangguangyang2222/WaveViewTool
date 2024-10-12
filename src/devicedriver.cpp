@@ -302,15 +302,18 @@ void DeviceDriver::readData()
                     qInfo() << "max voltage:" << max_voltage << "   [hex:" << " 0x" + QString::number(max_voltage, 16).toUpper() << "]";
                     qInfo() << "min voltage:" << min_voltage << "   [hex:" << " 0x" + QString::number(min_voltage, 16).toUpper() << "]";
                     qInfo() << "amplify channel:" << rcvdata.at(8);
+                    emit verifyEcgStatus(true);
                 }
                 else
                 {
                     qCritical() << "verify max/min voltage failed!";
+                    emit verifyEcgStatus(false);
                 }
             }
             else
             {
                 qCritical() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| failed!" << rcvdata.toHex();
+                emit verifyEcgStatus(false);
             }
 
             break;
