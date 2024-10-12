@@ -51,12 +51,10 @@ MainWidget::MainWidget(QWidget* parent)
 
     m_connectButton = new QPushButton("连接");
     m_verifyButton = new QPushButton("校验");
-    m_pauseButton = new QPushButton("暂停");
     m_disconnectButton = new QPushButton("断开");
     m_startCaptureEcg = new QPushButton("开始采集");
     m_configParamButton = new QPushButton("参数配置");
 
-    m_pauseButton->setObjectName("暂停");
     m_startCaptureEcg->setObjectName("开始采集");
 
     disableAllButton();
@@ -72,7 +70,6 @@ MainWidget::MainWidget(QWidget* parent)
     hLayout->addWidget(m_connectButton);
     hLayout->addWidget(m_verifyButton);
     hLayout->addWidget(m_startCaptureEcg);
-    hLayout->addWidget(m_pauseButton);
     hLayout->addWidget(m_disconnectButton);
     hLayout->addWidget(m_configParamButton);
     hLayout->addStretch();
@@ -100,9 +97,9 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_verifyButton, &QPushButton::clicked, this, &MainWidget::onStartVerifyEcg);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
     connect(m_disconnectButton, &QPushButton::clicked, this, &MainWidget::onDisconnectBtnChanged);
-    connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
+    connect(this, &MainWidget::stopCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
+    connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onStartDrawn);
     
-    connect(m_pauseButton, &QPushButton::clicked, this, &MainWidget::onUpdatePauseButtonStatus);
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
 
@@ -166,29 +163,7 @@ void MainWidget::disableAllButton()
     m_verifyButton->setEnabled(false);
     m_configParamButton->setEnabled(false);
     m_startCaptureEcg->setEnabled(false);
-    m_pauseButton->setEnabled(false);
     m_disconnectButton->setEnabled(false);
-}
-
-void MainWidget::onUpdatePauseButtonStatus()
-{
-    disableAllButton();
-    QPushButton* button = qobject_cast<QPushButton*>(sender());
-    if ("暂停" == button->objectName())
-    {
-        m_pauseButton->setText("继续");
-        m_pauseButton->setObjectName("继续");
-        emit setPauseStatus(false);
-    }
-    else
-    {
-        m_pauseButton->setText("暂停");
-        m_pauseButton->setObjectName("暂停");
-        emit setPauseStatus(true);
-    }
-
-    m_startCaptureEcg->setEnabled(true);
-    m_pauseButton->setEnabled(true);
 }
 
 void MainWidget::onUpdateReceiveNumber(int num)
@@ -208,7 +183,6 @@ void MainWidget::onCaptureBtnChanged()
         m_startCaptureEcg->setText("停止采集");
         m_startCaptureEcg->setObjectName("停止采集");
         m_startCaptureEcg->setEnabled(true);
-        m_pauseButton->setEnabled(true);
         m_deviceReplied = false;
         emit startCaptureEcg();
     }

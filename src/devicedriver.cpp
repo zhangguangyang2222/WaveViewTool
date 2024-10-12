@@ -127,6 +127,7 @@ void DeviceDriver::onStartReceive()
 
 void DeviceDriver::onStopReceive()
 {
+    m_ecgData.clear();
     if (m_serialPort->isOpen())
     {
         QByteArray qbaStop(reinterpret_cast<const char*>(stopECGDataCmd), sizeof(stopECGDataCmd));
@@ -267,8 +268,6 @@ void DeviceDriver::readData()
             //该模式是先收ECG DATA，几秒钟以后再收到回复,与下面两种模式有区别
             if (CHECK_ECG_DATA(rcvdata))
             {
-                //qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << QString("%1 ").arg(static_cast<unsigned char>(rcvdata[3]), 2, 16, QChar('0')).toUpper();;
-                //qDebug() << "rcvdata size:" << rcvdata.size();
                 //printHexQba(rcvdata);
 
                 QByteArray ecgdata = rcvdata.mid(4, 12);
@@ -298,10 +297,11 @@ void DeviceDriver::readData()
                     unsigned char min_high = (unsigned char)rcvdata.at(6);
                     unsigned char min_low = (unsigned char)rcvdata.at(7);
                     short min_voltage = (min_high << 8) | min_low;
-
+                    qInfo() << "-----------------------------------------------\n";
                     qInfo() << "max voltage:" << max_voltage << "   [hex:" << " 0x" + QString::number(max_voltage, 16).toUpper() << "]";
                     qInfo() << "min voltage:" << min_voltage << "   [hex:" << " 0x" + QString::number(min_voltage, 16).toUpper() << "]";
                     qInfo() << "amplify channel:" << rcvdata.at(8);
+                    qInfo() << "-----------------------------------------------\n";
                     emit verifyEcgStatus(true);
                 }
                 else
@@ -379,12 +379,13 @@ void DeviceDriver::readData()
                 unsigned char second_high = (unsigned char)rcvdata.at(7);
                 unsigned char second_low = (unsigned char)rcvdata.at(8);
                 short second_voltage = (second_high << 8) | second_low;
-
+                qInfo() << "-----------------------------------------------\n";
                 qInfo() << "total level:" << rcvdata.at(3);
                 qInfo() << "preselection level:" << rcvdata.at(4);
                 qInfo() << "first voltage:" << first_voltage << "   [hex:" << " 0x" + QString::number(first_voltage, 16).toUpper() << "]";
                 qInfo() << "second voltage:" << second_voltage << "   [hex:" << " 0x" + QString::number(second_voltage, 16).toUpper() << "]";
                 qInfo() << "amplify channel:" << rcvdata.at(9);
+                qInfo() << "-----------------------------------------------\n";
             }
             else
             {

@@ -72,10 +72,15 @@ void EcgPaintWidget::onResetPaint()
     repaint();
 }
 
-void EcgPaintWidget::onPauseDrawn(bool on)
+void EcgPaintWidget::onPauseDrawn()
 {
-    m_isPauseDrawn = on;
+    m_isPauseDrawn = true;
     m_cachedPixmap = grab();
+}
+
+void EcgPaintWidget::onStartDrawn()
+{
+    m_isPauseDrawn = false;
 }
 
 void EcgPaintWidget::onProcessEcgData(const QVector<short> data)

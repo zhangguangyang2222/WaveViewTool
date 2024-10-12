@@ -24,14 +24,12 @@ public slots:
     void onVerifyEcgStatus(bool);
 
 signals:
-    void setPauseStatus(bool);
     void startCaptureEcg();
     void stopCaptureEcg();
 
 private slots:
     void onConnectBtnClicked();
     void onOpenParamWidget();
-    void onUpdatePauseButtonStatus();
     void onCaptureBtnChanged();
     void onStartVerifyEcg();
     void execMsgDialog(QString& text);
@@ -47,7 +45,6 @@ private:
     QPushButton* m_startCaptureEcg;
     QPushButton* m_verifyButton;
     QPushButton* m_connectButton;
-    QPushButton* m_pauseButton;
     QPushButton* m_disconnectButton;
     QPushButton* m_configParamButton;
     QComboBox* m_comBox;

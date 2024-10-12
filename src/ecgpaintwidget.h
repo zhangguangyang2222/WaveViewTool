@@ -29,7 +29,8 @@ public slots:
     void onSetVoltageMvPerGridY(QString);
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
-    void onPauseDrawn(bool);
+    void onPauseDrawn();
+    void onStartDrawn();
     void onSetBaseLine(int);
     void onUpdateDrawnBytes(int);
 
