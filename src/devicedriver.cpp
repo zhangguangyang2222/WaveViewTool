@@ -270,18 +270,26 @@ void DeviceDriver::readData()
             {
                 //printHexQba(rcvdata);
 
-                QByteArray ecgdata = rcvdata.mid(4, 12);
-                for (int i = 0; i < ecgdata.size() - 1; i += 2)
+                if (rcvdata.size() > 15 && rcvdata.size() % 2 == 0)
                 {
-                    unsigned char high = (unsigned char)ecgdata.at(i);
-                    unsigned char low = (unsigned char)ecgdata.at(i + 1);
-                    short value = (high << 8) | low;
-                    m_ecgData.append(ECG_SCALE(value));
-                }
+                    QByteArray ecgdata = rcvdata.mid(4, 12);
+                    for (int i = 0; i < ecgdata.size() - 1; i += 2)
+                    {
+                        unsigned char high = (unsigned char)ecgdata.at(i);
+                        unsigned char low = (unsigned char)ecgdata.at(i + 1);
+                        short value = (high << 8) | low;
+                        m_ecgData.append(ECG_SCALE(value));
+                    }
 
-                emit haveEcgDataInSerialPort(m_ecgData);
-                emit updateBytes(m_ecgData.size());
-                m_ecgData.clear();
+                    emit haveEcgDataInSerialPort(m_ecgData);
+                    emit updateBytes(m_ecgData.size());
+                    m_ecgData.clear();
+                }
+                else
+                {
+                    qWarning() << "Error data size!";
+                    return;
+                }
             }
             else if (CHECK_VERIFY_ECG_DATA_REPLY(rcvdata))
             {
@@ -343,23 +351,32 @@ void DeviceDriver::readData()
                     {
                         qInfo() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|Notice Thread To Capture Image ............";
                     }
-                    QByteArray ecgdata = rcvdata.mid(4, 12);
-                    for (int i = 0; i < ecgdata.size() - 1; i += 2)
-                    {
-                        unsigned char high = (unsigned char)ecgdata.at(i);
-                        unsigned char low = (unsigned char)ecgdata.at(i + 1);
-                        short value = (high << 8) | low;
-                        m_ecgData.append(ECG_SCALE(value));
-                    }
 
-                    emit haveEcgDataInSerialPort(m_ecgData);
-                    emit updateBytes(m_ecgData.size());
-
-                    if (m_saveStatus)
+                    if (rcvdata.size() > 15 && rcvdata.size() % 2 == 0)
                     {
-                        writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                        QByteArray ecgdata = rcvdata.mid(4, 12);
+                        for (int i = 0; i < ecgdata.size() - 1; i += 2)
+                        {
+                            unsigned char high = (unsigned char)ecgdata.at(i);
+                            unsigned char low = (unsigned char)ecgdata.at(i + 1);
+                            short value = (high << 8) | low;
+                            m_ecgData.append(ECG_SCALE(value));
+                        }
+
+                        emit haveEcgDataInSerialPort(m_ecgData);
+                        emit updateBytes(m_ecgData.size());
+
+                        if (m_saveStatus)
+                        {
+                            writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                        }
+                        m_ecgData.clear();
                     }
-                    m_ecgData.clear();
+                    else 
+                    {
+                        qWarning() << "Error data size!";
+                        return;
+                    }
                 }
             }
 
