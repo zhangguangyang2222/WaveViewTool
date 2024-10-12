@@ -236,7 +236,7 @@ void DeviceDriver::closeSerialPort()
     }
 }
 
-void print(QByteArray& byteArray)
+void DeviceDriver::printHexQba(QByteArray& byteArray)
 {
     QString result;
     for (int i = 0; i < byteArray.size(); ++i)
@@ -269,7 +269,7 @@ void DeviceDriver::readData()
             {
                 //qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << QString("%1 ").arg(static_cast<unsigned char>(rcvdata[3]), 2, 16, QChar('0')).toUpper();;
                 //qDebug() << "rcvdata size:" << rcvdata.size();
-                //print(rcvdata);
+                //printHexQba(rcvdata);
 
                 QByteArray ecgdata = rcvdata.mid(4, 12);
                 for (int i = 0; i < ecgdata.size() - 1; i += 2)

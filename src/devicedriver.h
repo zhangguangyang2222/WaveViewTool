@@ -122,6 +122,7 @@ private:
     void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
     void sendEcgLevel();
     void resetFlag();
+    void printHexQba(QByteArray& byteArray);
 
     QVector<short> m_ecgData;
     QSerialPort* m_serialPort;
