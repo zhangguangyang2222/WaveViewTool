@@ -1,11 +1,9 @@
-#include "mainwidget.h"
-#include <QApplication>
 #include <QDesktopWidget>
 #include <QDebug>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
-#include <QDialog>
 #include <QTimer>
+#include "mainwidget.h"
 
 MainWidget::MainWidget(QWidget* parent)
     : QWidget(parent)

@@ -1,18 +1,10 @@
 #pragma once
-
-#include <QApplication>
-#include <QWidget>
-#include <QPainter>
+#include <QObject>
 #include <QFile>
 #include <QTextStream>
 #include <QStringList>
-#include <QPushButton>
-#include <QVBoxLayout>
-#include <QTime>
-#include <QLabel>
 #include <QSerialPort>
 #include <QSerialPortInfo>
-#include <QComboBox>
 #include <QThread>
 #include <QByteArray>
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QtWidgets/QWidget>
-#include <QStringList>
 #include <QPushButton>
 #include <QLabel>
 #include <QComboBox>

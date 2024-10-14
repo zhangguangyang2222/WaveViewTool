@@ -1,7 +1,7 @@
-#include "localfiledriver.h"
-#include <QDebug>
-#include <QFileDialog>
+#include <QTextStream>
 #include <QTimer>
+#include <QFile>
+#include "localfiledriver.h"
 #include "windows.h"
 #include "paramwidget.h"
 

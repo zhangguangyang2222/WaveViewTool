@@ -1,20 +1,7 @@
 #pragma once
-
+#include <QObject>
 #include <QApplication>
-#include <QWidget>
-#include <QPainter>
-#include <QFile>
-#include <QTextStream>
-#include <QStringList>
-#include <QPushButton>
-#include <QVBoxLayout>
-#include <QTime>
-#include <QLabel>
-#include <QSerialPort>
-#include <QSerialPortInfo>
-#include <QComboBox>
 #include <QThread>
-#include <QByteArray>
 
 class LocalFileDriver : public QObject
 {

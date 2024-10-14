@@ -1,6 +1,7 @@
-#include "ecgpaintwidget.h"
 #include <QDebug>
 #include <QFileDialog>
+#include <QPainter>
+#include "ecgpaintwidget.h"
 #include "paramwidget.h"
 
 EcgPaintWidget::EcgPaintWidget(QWidget* parent)

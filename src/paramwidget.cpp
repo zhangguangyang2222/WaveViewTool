@@ -1,7 +1,7 @@
-#include "paramwidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSettings>
+#include "paramwidget.h"
 
 ParamWidget::ParamWidget(QWidget* parent)
     :QDialog(parent)
