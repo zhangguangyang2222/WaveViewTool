@@ -245,7 +245,7 @@ void DeviceDriver::printHexQba(QByteArray& byteArray)
         result += QString("%1 ").arg(static_cast<unsigned char>(byteArray[i]), 2, 16, QChar('0')).toUpper();
     }
 
-    qDebug() << result.trimmed();  // 打印：48 65 6C 6C 6F 20 57 6F 72 6C 64
+    qDebug() << result.trimmed();
 }
 
 
@@ -308,7 +308,7 @@ void DeviceDriver::readData()
                     qInfo() << "-----------------------------------------------\n";
                     qInfo() << "max voltage:" << max_voltage << "   [hex:" << " 0x" + QString::number(max_voltage, 16).toUpper() << "]";
                     qInfo() << "min voltage:" << min_voltage << "   [hex:" << " 0x" + QString::number(min_voltage, 16).toUpper() << "]";
-                    qInfo() << "amplify channel:" << rcvdata.at(8);
+                    qInfo() << "amplify channel:" << static_cast<int>(rcvdata.at(8));
                     qInfo() << "-----------------------------------------------\n";
                     emit verifyEcgStatus(true);
                 }
@@ -378,6 +378,10 @@ void DeviceDriver::readData()
                         return;
                     }
                 }
+                else
+                {
+                    qCritical() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| failed!" << rcvdata.toHex();
+                }
             }
 
             break;
@@ -401,7 +405,7 @@ void DeviceDriver::readData()
                 qInfo() << "preselection level:" << rcvdata.at(4);
                 qInfo() << "first voltage:" << first_voltage << "   [hex:" << " 0x" + QString::number(first_voltage, 16).toUpper() << "]";
                 qInfo() << "second voltage:" << second_voltage << "   [hex:" << " 0x" + QString::number(second_voltage, 16).toUpper() << "]";
-                qInfo() << "amplify channel:" << rcvdata.at(9);
+                qInfo() << "amplify channel:" << static_cast<int>(rcvdata.at(9));
                 qInfo() << "-----------------------------------------------\n";
             }
             else
