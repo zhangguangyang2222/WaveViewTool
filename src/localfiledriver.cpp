@@ -11,23 +11,15 @@ LocalFileDriver::LocalFileDriver(QString filePath)
     this->moveToThread(m_thread);
     
     QTimer::singleShot(500, this, &LocalFileDriver::sendEcgDataSegment);
+    connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
+    connect(m_thread, &QThread::finished, this, &QObject::deleteLater);
+
     m_thread->start();
     m_filePath = filePath;
 }
 
 LocalFileDriver::~LocalFileDriver()
 {
-    if (NULL != m_thread)
-    {
-        if (m_thread->isRunning())
-        {
-            m_thread->quit();
-            m_thread->wait();
-        }
-
-        delete m_thread;
-        m_thread = NULL;
-    }
 }
 
 void LocalFileDriver::sendEcgDataSegment()
@@ -63,4 +55,6 @@ void LocalFileDriver::sendEcgDataSegment()
 
     emit updateBytes(ecgDataSegment.size());
     emit haveEcgDataInSerialPort(ecgDataSegment);
+
+    m_thread->quit();
 }

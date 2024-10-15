@@ -28,11 +28,6 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
 
 EcgPaintWidget::~EcgPaintWidget()
 {
-    if (m_localFileDriver)
-    {
-        delete m_localFileDriver;
-        m_localFileDriver = NULL;
-    }
 }
 
 void EcgPaintWidget::onSetViewSpan(int value)
