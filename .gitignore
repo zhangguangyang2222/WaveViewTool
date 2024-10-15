@@ -21,3 +21,4 @@ obj/
 *.exp
 *.obj
 memory_leak_report.txt
+/resource/ecg_data1800R.txt
