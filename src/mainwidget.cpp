@@ -110,6 +110,7 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, m_ecgPaintWidget, &EcgPaintWidget::onUpdateDrawnBytes);
     connect(m_ecgDriver, &DeviceDriver::verifyEcgStatus, this, &MainWidget::onVerifyEcgStatus);
+    connect(m_ecgDriver, &DeviceDriver::serialPortChanged, this, &MainWidget::onSerialPortChanged);
 }
 
 MainWidget::~MainWidget()
@@ -253,4 +254,13 @@ void MainWidget::execMsgDialog(QString& text)
     m_messageDlg->exec();
     m_messageText = "";
     m_messageDlg = NULL;
+}
+
+void MainWidget::onSerialPortChanged()
+{
+    m_comBox->clear();
+    foreach(const QSerialPortInfo & info, QSerialPortInfo::availablePorts())
+    {
+        m_comBox->addItem(info.portName());
+    }
 }

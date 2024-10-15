@@ -171,7 +171,7 @@ void EcgPaintWidget::updateGrid()
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
     painter.setPen(gridPen);
 
-    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / (m_intervalTimeUs / 1000.0f) * (width * 1.0 / m_viewSpanNumberValue));
+    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / (m_intervalTimeUs * m_sampleRateValue / 1000.0f) * (width * 1.0 / m_viewSpanNumberValue));
     for (int x = 0; x < width; x += timeGridSpacing) 
     {
         painter.drawLine(x, 0, x, height);

@@ -24,9 +24,17 @@ LocalFileDriver::~LocalFileDriver()
 
 void LocalFileDriver::sendEcgDataSegment()
 {
+#ifdef QT_DEBUG
     Q_ASSERT(!m_filePath.isEmpty());
     QFile file(m_filePath);
     Q_ASSERT(file.open(QIODevice::ReadOnly | QIODevice::Text));
+#else
+    QFile file(m_filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        return;
+    }
+#endif
     QTextStream in(&file);
     while (!in.atEnd())
     {

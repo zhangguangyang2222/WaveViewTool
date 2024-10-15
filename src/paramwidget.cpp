@@ -243,7 +243,7 @@ void ParamWidget::onResetParam()
     m_ecgVoltagePerGrid->setCurrentText("100");
     m_ecgMaxVoltage->setCurrentText("1000");
     m_ecgTimePerGrid->setCurrentText("400");
-    m_ecgIntervalTime->setText("3700");
+    m_ecgIntervalTime->setText("1000");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -330,7 +330,8 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_voltage_per_grid = settings.value("EcgParam/ecg_voltage_per_grid").toString().toInt();
     s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toInt();
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
-    s_ecgParam.ecg_interval_time = settings.value("EcgParam/ecg_interval_time").toString().toInt();
+    //s_ecgParam.ecg_interval_time = settings.value("EcgParam/ecg_interval_time").toString().toInt();
+    s_ecgParam.ecg_interval_time = 1000;
 
     return s_ecgParam;
 }

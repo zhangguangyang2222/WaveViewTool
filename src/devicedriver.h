@@ -48,8 +48,7 @@
                                   rcvdata.at(9) == 0x0f) 
 
 #define CHECK_REQUEST_ECG_DATA_REPLY(rcvdata) \
-    (rcvdata.size() == 6 && \
-     rcvdata.at(0) == 0x0a && \
+    (rcvdata.at(0) == 0x0a && \
      rcvdata.at(1) == 0x08 && \
      rcvdata.at(2) == 0x01 && \
      rcvdata.at(3) == 0x01 && \
@@ -57,8 +56,7 @@
      rcvdata.at(5) == 0x0f)
 
 #define CHECK_VERIFY_ECG_DATA_REPLY(rcvdata) \
-    (rcvdata.size() == 11 && \
-     rcvdata.at(0) == 0x0a && \
+    (rcvdata.at(0) == 0x0a && \
      rcvdata.at(1) == 0x07 && \
      rcvdata.at(2) == 0x06 && \
           static_cast<unsigned char>(rcvdata.at(9)) == \
@@ -74,10 +72,10 @@
      rcvdata.at(10) == 0x0f)
 
 #define CHECK_ECG_DATA(rcvdata) \
-    (rcvdata.size() == 16 && \
-     rcvdata.at(0) == 'E' && \
+    (rcvdata.at(0) == 'E' && \
      rcvdata.at(1) == 'C' && \
-     rcvdata.at(2) == 'G')
+     rcvdata.at(2) == 'G' && \
+     rcvdata.size() == 16)
 
 class DeviceDriver : public QObject
 {
@@ -108,10 +106,12 @@ signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
     void updateBytes(int);
     void verifyEcgStatus(bool);
+    void serialPortChanged();
 
 private slots:
     //void connectCom();
     void readData();
+    void handleSerialError(QSerialPort::SerialPortError error);
 
 private:
     void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);

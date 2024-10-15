@@ -32,6 +32,7 @@ private slots:
     void onCaptureBtnChanged();
     void onStartVerifyEcg();
     void execMsgDialog(QString& text);
+    void onSerialPortChanged();
      
 private:
     void disableAllButton();

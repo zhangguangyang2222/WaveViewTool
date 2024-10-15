@@ -25,6 +25,7 @@ DeviceDriver::DeviceDriver()
 
     m_serialPort = new QSerialPort();
     connect(m_serialPort, &QSerialPort::readyRead, this, &DeviceDriver::readData);
+    connect(m_serialPort, &QSerialPort::errorOccurred, this, &DeviceDriver::handleSerialError);
 
     m_thread = new QThread();
     this->moveToThread(m_thread);
@@ -438,3 +439,14 @@ void DeviceDriver::onSetSaveStatus(int value)
 {
     m_saveStatus = value;
 }
+
+void DeviceDriver::handleSerialError(QSerialPort::SerialPortError error)
+{
+    if (error == QSerialPort::ResourceError) 
+    {
+        qInfo() << "Serial port disconnected or error occurred:" << m_serialPort->errorString();
+        m_serialPort->close();
+        emit serialPortChanged();
+    }
+}
+
