@@ -169,15 +169,21 @@ void EcgPaintWidget::updateGrid()
     double centerY = m_baseLinePosition;
 
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
-    painter.setPen(gridPen);
+    QPen baselinePen(QColor(255, 255, 0), 2);
 
     int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / (m_intervalTimeUs * m_sampleRateValue / 1000.0f) * (width * 1.0 / m_viewSpanNumberValue));
+    int xTime = 0;
     for (int x = 0; x < width; x += timeGridSpacing) 
     {
+        painter.setPen(gridPen);
         painter.drawLine(x, 0, x, height);
+        painter.setPen(baselinePen);
+        painter.drawText(x + 2, centerY + 12, QString::number(xTime));
+        xTime += m_timeMsPerGridX;
     }
 
     double voltageGridSpacing = m_voltageMvPerGridY * m_scaleFactor;
+    painter.setPen(gridPen);
     for (double y = centerY; y > 0; y -= voltageGridSpacing)
     {
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
@@ -187,7 +193,6 @@ void EcgPaintWidget::updateGrid()
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
     }
 
-    QPen baselinePen(QColor(255, 255, 0), 2);
     painter.setPen(baselinePen);
     painter.drawLine(0, static_cast<int>(centerY), width, static_cast<int>(centerY));
 
