@@ -1,5 +1,7 @@
 #include <QDebug>
 #include <QFileDialog>
+#include <QTime>
+#include <QDateTime>
 #include "devicedriver.h"
 #include "windows.h"
 #include "paramwidget.h"
@@ -20,6 +22,7 @@ DeviceDriver::DeviceDriver()
     m_verifyECGDataReplied = false;
     m_setECGParamReplied = false;
     m_saveStatus = false;
+    m_lastCaptureTimestamp = 0;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
 
@@ -274,6 +277,10 @@ void DeviceDriver::readData()
                         unsigned char high = (unsigned char)ecgdata.at(i);
                         unsigned char low = (unsigned char)ecgdata.at(i + 1);
                         short value = (high << 8) | low;
+                        if (1 == rcvdata.at(3))
+                        {
+                            value |= (3 << 14); //最高两位bit置1以标识R波
+                        }
                         m_ecgData.append(ECG_SCALE(value));
                     }
 
@@ -342,10 +349,13 @@ void DeviceDriver::readData()
             {
                 if (CHECK_ECG_DATA(rcvdata))
                 {
-                    qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << rcvdata.at(3);
+                    qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << static_cast<int>(rcvdata.at(3));
                     if (1 == rcvdata.at(3))
                     {
-                        qInfo() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|Notice Thread To Capture Image ............";
+                        qInfo() << "Notice Thread To Capture Image ............ \
+                                     timestamp:" << QDateTime::currentMSecsSinceEpoch() \
+                                        << "diff(ms):" << QDateTime::currentMSecsSinceEpoch() - m_lastCaptureTimestamp;
+                        m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
                     }
 
                     if (rcvdata.size() > 15 && rcvdata.size() % 2 == 0)
@@ -356,10 +366,14 @@ void DeviceDriver::readData()
                             unsigned char high = (unsigned char)ecgdata.at(i);
                             unsigned char low = (unsigned char)ecgdata.at(i + 1);
                             short value = (high << 8) | low;
+                            if (1 == rcvdata.at(3))
+                            {
+                                value |= (3<<14); //最高两位bit置1以标识R波
+                            }
                             m_ecgData.append(ECG_SCALE(value));
                         }
 
-                        emit haveEcgDataInSerialPort(m_ecgData);
+                        emit haveEcgDataInSerialPort(m_ecgData); 
                         emit updateBytes(m_ecgData.size());
 
                         if (m_saveStatus)

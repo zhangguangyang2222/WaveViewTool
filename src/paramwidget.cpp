@@ -31,9 +31,9 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
     m_sampleRate = new QSlider(Qt::Horizontal);
-    m_sampleRate->setMaximumWidth(200);
+    m_sampleRate->setMaximumWidth(100);
     m_sampleRate->setMinimum(1);
-    m_sampleRate->setMaximum(5);
+    m_sampleRate->setMaximum(4);
     m_sampleRate->setValue(ecgParam.sample_rate);
 
     m_saveSwitch = new QSlider(Qt::Horizontal);
@@ -98,10 +98,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_ecgVoltagePerGrid = new QComboBox();
     for (i = 1; i < 5; i++)
     {
-        m_ecgVoltagePerGrid->addItem(QString::number(i * 50));
+        m_ecgVoltagePerGrid->addItem(QString::number(i * 0.05f, 'f', 2));
     }
     int ecg_voltage_per_grid = ecgParam.ecg_voltage_per_grid;
-    if (ecg_voltage_per_grid >= 50 && ecg_voltage_per_grid < 250)
+    if (ecg_voltage_per_grid >= 0.05 && ecg_voltage_per_grid < 0.25)
     {
         m_ecgVoltagePerGrid->setCurrentText(QString::number(ecg_voltage_per_grid));
     }
@@ -110,10 +110,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_ecgMaxVoltage = new QComboBox();
     for (i = 1; i < 26; i++)
     {
-        m_ecgMaxVoltage->addItem(QString::number(i * 200));
+        m_ecgMaxVoltage->addItem(QString::number(i * 0.2, 'f', 1));
     }
     int ecg_max_voltage = ecgParam.ecg_max_voltage;
-    if (ecg_max_voltage > 100)
+    if (ecg_max_voltage > 0.1)
     {
         m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage));
     }
@@ -130,12 +130,6 @@ ParamWidget::ParamWidget(QWidget* parent)
         m_ecgTimePerGrid->setCurrentText(QString::number(ecg_time_per_grid));
     }
     m_ecgTimePerGrid->setFixedWidth(comboxWidth);
-
-    m_ecgIntervalTime = new QLineEdit();
-    QIntValidator* intValidator = new QIntValidator(1000, 8000, this);
-    m_ecgIntervalTime->setValidator(intValidator);
-    m_ecgIntervalTime->setText(QString::number(ecgParam.ecg_interval_time));
-    m_ecgIntervalTime->setFixedWidth(82);
 
     QHBoxLayout* ecgSampleLeveLayout = new QHBoxLayout();
     ecgSampleLeveLayout->addWidget(new QLabel("电生理采样档位："));
@@ -160,10 +154,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     QHBoxLayout* ecgMaxVoltageLayout = new QHBoxLayout();
     ecgMaxVoltageLayout->addWidget(new QLabel("最大电压(mV)："));
     ecgMaxVoltageLayout->addWidget(m_ecgMaxVoltage);
-
-    QHBoxLayout* ecgIntervalTimeLayout = new QHBoxLayout();
-    ecgIntervalTimeLayout->addWidget(new QLabel("间隔时间(uV)："));
-    ecgIntervalTimeLayout->addWidget(m_ecgIntervalTime);
     
     QVBoxLayout* vlayout = new QVBoxLayout();
     //vlayout->addSpacing(30);
@@ -209,7 +199,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(ecgVoltagePerGridLayout);
     vlayout->addLayout(ecgTimePerGridLayout);
     vlayout->addLayout(ecgMaxVoltageLayout);
-    vlayout->addLayout(ecgIntervalTimeLayout);
     vlayout->addSpacing(20);
     vlayout->addLayout(m_saveParamLayout);
     vlayout->addSpacing(10);
@@ -240,10 +229,9 @@ void ParamWidget::onResetParam()
     m_ecgSampleLevelComboBox->setCurrentText("9");
     m_ecgDeviceTimerIntervalComboBox->setCurrentText("8");
     m_ecgAmpParamComboBox->setCurrentText("1");
-    m_ecgVoltagePerGrid->setCurrentText("100");
-    m_ecgMaxVoltage->setCurrentText("1000");
+    m_ecgVoltagePerGrid->setCurrentText("0.1");
+    m_ecgMaxVoltage->setCurrentText("1.0");
     m_ecgTimePerGrid->setCurrentText("400");
-    m_ecgIntervalTime->setText("1000");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -260,7 +248,6 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/ecg_voltage_per_grid", m_ecgVoltagePerGrid->currentText());
     settings.setValue("EcgParam/ecg_max_voltage", m_ecgMaxVoltage->currentText());
     settings.setValue("EcgParam/ecg_time_per_grid", m_ecgTimePerGrid->currentText());
-    settings.setValue("EcgParam/ecg_interval_time", m_ecgIntervalTime->text());
 
     int ecgMixData = 0;
     ecgMixData |= (m_ecgAmpParamComboBox->currentText().toInt() << 16);
@@ -327,11 +314,9 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_sample_level = settings.value("EcgParam/ecg_sample_level").toString().toInt();
     s_ecgParam.ecg_device_timer_interval = settings.value("EcgParam/ecg_device_timer_interval").toString().toInt();
     s_ecgParam.ecg_amp_param = settings.value("EcgParam/ecg_amp_param").toString().toInt();
-    s_ecgParam.ecg_voltage_per_grid = settings.value("EcgParam/ecg_voltage_per_grid").toString().toInt();
-    s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toInt();
+    s_ecgParam.ecg_voltage_per_grid = settings.value("EcgParam/ecg_voltage_per_grid").toString().toDouble();
+    s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toDouble();
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
-    //s_ecgParam.ecg_interval_time = settings.value("EcgParam/ecg_interval_time").toString().toInt();
-    s_ecgParam.ecg_interval_time = 1000;
 
     return s_ecgParam;
 }

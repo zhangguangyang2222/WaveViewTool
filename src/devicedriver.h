@@ -133,5 +133,6 @@ private:
     bool m_requestECGDataReplied;
     bool m_verifyECGDataReplied;
     bool m_setECGParamReplied;
+    qint64 m_lastCaptureTimestamp;
 };
 

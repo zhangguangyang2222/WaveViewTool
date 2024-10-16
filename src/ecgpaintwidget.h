@@ -66,10 +66,10 @@ private:
     int m_flowSpeedValue;
     int m_sampleRateValue;
 
-    int m_voltageMvPerGridY;
-    int m_maxVoltage;
+    double m_voltageMvPerGridY;
+    double m_maxVoltage;
     int m_timeMsPerGridX;
-    int m_intervalTimeUs;
+    const int m_intervalTimeMs = 1;
     int m_lastVoltage;
 
     QPixmap m_gridPixmap;
