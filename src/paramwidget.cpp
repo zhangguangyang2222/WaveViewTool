@@ -230,9 +230,9 @@ void ParamWidget::onResetParam()
     m_ecgSampleLevelComboBox->setCurrentText("9");
     m_ecgDeviceTimerIntervalComboBox->setCurrentText("8");
     m_ecgAmpParamComboBox->setCurrentText("1");
-    m_ecgVoltagePerGrid->setCurrentText("0.1");
-    m_ecgMaxVoltage->setCurrentText("1.0");
-    m_ecgTimePerGrid->setCurrentText("400");
+    m_ecgVoltagePerGrid->setCurrentText("0.20");
+    m_ecgTimePerGrid->setCurrentText("100");
+    m_ecgMaxVoltage->setCurrentText("1.00");
 }
 
 void ParamWidget::onWriteParamToFile()

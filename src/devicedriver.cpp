@@ -352,7 +352,7 @@ void DeviceDriver::readData()
             {
                 if (CHECK_ECG_DATA(rcvdata))
                 {
-                    qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << static_cast<int>(rcvdata.at(3));
+                    //qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << static_cast<int>(rcvdata.at(3));
                     if (1 == rcvdata.at(3))
                     {
                         qInfo() << "Notice Thread To Capture Image ............ \

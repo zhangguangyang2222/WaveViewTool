@@ -248,7 +248,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     QPainter waveformPainter(&m_waveformBuffer);
     QPen wavePen(QColor(2, 225, 215), 1.5);
-    QPen peakPen(QColor(255, 0, 0), 1.5);
+    QPen peakPen(QColor(255, 0, 0), 3);
 
     int width = this->width();
     int height = this->height();
@@ -285,7 +285,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         if (1 == max2Bit)
         {
             waveformPainter.setPen(peakPen);
-            waveformPainter.drawPoint(x2, y2);
+            waveformPainter.drawPoint(x2, y2+1);
         }
 
         if (x1 * x2 == 0)
