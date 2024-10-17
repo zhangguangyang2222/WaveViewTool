@@ -60,6 +60,7 @@ void EcgPaintWidget::onResetPaint()
     m_drawnNumber = 0;
     m_drawIndex = 0;
     m_currentPaintIndex = 0;
+    m_isPauseDrawn = false;
     m_ecgData.clear();
     m_passBuffer = QPixmap(this->size());
     m_passBuffer.fill(QColor(0, 0, 0));
@@ -206,13 +207,16 @@ void EcgPaintWidget::updateGrid()
     painter.setPen(voltagePen);
 
     int tickLength = 10;
-    for (double y = centerY, voltage = 0; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY)
+    for (double y = centerY - voltageGridSpacing, voltage = m_voltageMvPerGridY; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY)
     {
         painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
-        painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage, 'f', 2));
+        painter.drawText(tickLength + 5, static_cast<int>(y - 2), "+" + QString::number(voltage, 'f', 2));
     }
 
-    for (double y = centerY, voltage = 0; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY)
+    painter.drawLine(0, static_cast<int>(centerY), tickLength, static_cast<int>(centerY));
+    painter.drawText(tickLength + 5, static_cast<int>(centerY - 2), QString::number(0));
+
+    for (double y = centerY + voltageGridSpacing, voltage = -m_voltageMvPerGridY; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY)
     {
         painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
         painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage, 'f', 2));
@@ -260,9 +264,11 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         {
             return;
         }
-        int ecgData = m_ecgData[i];
-        int max2Bit = ecgData >> 14;
-        if (3 == max2Bit)
+        short ecgData = m_ecgData[i];
+        //R波的最高两位是01，普通负值ecg最高两位是11
+        char max2Bit = ecgData >> 14;
+        
+        if (1 == max2Bit)
         {
             ecgData <<= 2;
             ecgData >>= 2;
@@ -276,7 +282,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
             waveformPainter.setPen(wavePen);
             waveformPainter.drawLine(x1, y1, x2, y2);
         }
-        if (3 == max2Bit)
+        if (1 == max2Bit)
         {
             waveformPainter.setPen(peakPen);
             waveformPainter.drawPoint(x2, y2);

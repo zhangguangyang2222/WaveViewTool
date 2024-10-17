@@ -100,22 +100,23 @@ ParamWidget::ParamWidget(QWidget* parent)
     {
         m_ecgVoltagePerGrid->addItem(QString::number(i * 0.05f, 'f', 2));
     }
-    int ecg_voltage_per_grid = ecgParam.ecg_voltage_per_grid;
+    double ecg_voltage_per_grid = ecgParam.ecg_voltage_per_grid;
     if (ecg_voltage_per_grid >= 0.05 && ecg_voltage_per_grid < 0.25)
     {
-        m_ecgVoltagePerGrid->setCurrentText(QString::number(ecg_voltage_per_grid));
+        m_ecgVoltagePerGrid->setCurrentText(QString::number(ecg_voltage_per_grid, 'f', 2));
     }
     m_ecgVoltagePerGrid->setFixedWidth(comboxWidth);
 
     m_ecgMaxVoltage = new QComboBox();
     for (i = 1; i < 26; i++)
     {
-        m_ecgMaxVoltage->addItem(QString::number(i * 0.2, 'f', 1));
+        m_ecgMaxVoltage->addItem(QString::number(i * 0.2, 'f', 2));
     }
-    int ecg_max_voltage = ecgParam.ecg_max_voltage;
+
+    double ecg_max_voltage = ecgParam.ecg_max_voltage;
     if (ecg_max_voltage > 0.1)
     {
-        m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage));
+        m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage, 'f', 2));
     }
     m_ecgMaxVoltage->setFixedWidth(comboxWidth);
 

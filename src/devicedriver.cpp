@@ -277,11 +277,14 @@ void DeviceDriver::readData()
                         unsigned char high = (unsigned char)ecgdata.at(i);
                         unsigned char low = (unsigned char)ecgdata.at(i + 1);
                         short value = (high << 8) | low;
-                        if (1 == rcvdata.at(3))
+
+                        value = ECG_SCALE(value);
+
+                        if (value > 0 && 1 == rcvdata.at(3))
                         {
-                            value |= (3 << 14); //最高两位bit置1以标识R波
+                            value |= (1 << 14); //第15位bit置1以标识R波
                         }
-                        m_ecgData.append(ECG_SCALE(value));
+                        m_ecgData.append(value);
                     }
 
                     emit haveEcgDataInSerialPort(m_ecgData);
@@ -366,11 +369,14 @@ void DeviceDriver::readData()
                             unsigned char high = (unsigned char)ecgdata.at(i);
                             unsigned char low = (unsigned char)ecgdata.at(i + 1);
                             short value = (high << 8) | low;
-                            if (1 == rcvdata.at(3))
+
+                            value = ECG_SCALE(value);
+
+                            if (value > 0 && 1 == rcvdata.at(3))
                             {
-                                value |= (3<<14); //最高两位bit置1以标识R波
+                                value |= (1 << 14); //第15位bit置1以标识R波
                             }
-                            m_ecgData.append(ECG_SCALE(value));
+                            m_ecgData.append(value);
                         }
 
                         emit haveEcgDataInSerialPort(m_ecgData); 
