@@ -1,15 +1,17 @@
-#include "mainwidget.h"
-#include <QApplication>
 #include <QDesktopWidget>
 #include <QDebug>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
+#include <QTimer>
+#include "mainwidget.h"
 
 MainWidget::MainWidget(QWidget* parent)
     : QWidget(parent)
 {
     m_paramWidget = NULL;
     m_receiveNumber = 0;
+    m_messageDlg = NULL;
+    m_deviceReplied = false;
     m_ecgDriver = new DeviceDriver();
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
@@ -46,12 +48,15 @@ MainWidget::MainWidget(QWidget* parent)
     }
 
     m_connectButton = new QPushButton("连接");
-    m_pauseButton = new QPushButton("暂停");
+    m_verifyButton = new QPushButton("校验");
     m_disconnectButton = new QPushButton("断开");
-    m_startReceive = new QPushButton("开始接收");
+    m_startCaptureEcg = new QPushButton("开始采集");
     m_configParamButton = new QPushButton("参数配置");
 
-    m_pauseButton->setObjectName("暂停");
+    m_startCaptureEcg->setObjectName("开始采集");
+
+    disableAllButton();
+    m_connectButton->setEnabled(true);
 
     QVBoxLayout* labelLayout = new QVBoxLayout();
     m_receiveNumberLabel = new QLabel();
@@ -61,8 +66,8 @@ MainWidget::MainWidget(QWidget* parent)
     hLayout->addStretch();
     hLayout->addWidget(m_comBox);
     hLayout->addWidget(m_connectButton);
-    hLayout->addWidget(m_startReceive);
-    hLayout->addWidget(m_pauseButton);
+    hLayout->addWidget(m_verifyButton);
+    hLayout->addWidget(m_startCaptureEcg);
     hLayout->addWidget(m_disconnectButton);
     hLayout->addWidget(m_configParamButton);
     hLayout->addStretch();
@@ -84,19 +89,28 @@ MainWidget::MainWidget(QWidget* parent)
     this->setLayout(vlayout);
 
     connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
-    connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onSetPortName);
+    connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onConnectBtnClicked);
+    connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
+    connect(m_verifyButton, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
+    connect(m_verifyButton, &QPushButton::clicked, this, &MainWidget::onStartVerifyEcg);
     connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
-    connect(this, &MainWidget::setPauseStatus, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
-    connect(m_pauseButton, &QPushButton::clicked, this, &MainWidget::onUpdatePauseButtonStatus);
+    connect(m_disconnectButton, &QPushButton::clicked, this, &MainWidget::onDisconnectBtnChanged);
+    connect(this, &MainWidget::stopCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
+    connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onStartDrawn);
+    
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
-    connect(m_startReceive, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onStartReceive);
-    connect(m_startReceive, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetReceive);
-    connect(m_startReceive, &QPushButton::clicked, this, &MainWidget::onResetBytes);
+
+    connect(this, &MainWidget::startCaptureEcg, m_ecgDriver, &DeviceDriver::onStartReceive);
+    connect(this, &MainWidget::stopCaptureEcg, m_ecgDriver, &DeviceDriver::onStopReceive);
+    connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
+    connect(m_startCaptureEcg, &QPushButton::clicked, this, &MainWidget::onCaptureBtnChanged);
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, m_ecgPaintWidget, &EcgPaintWidget::onUpdateDrawnBytes);
+    connect(m_ecgDriver, &DeviceDriver::verifyEcgStatus, this, &MainWidget::onVerifyEcgStatus);
+    connect(m_ecgDriver, &DeviceDriver::serialPortChanged, this, &MainWidget::onSerialPortChanged);
 }
 
 MainWidget::~MainWidget()
@@ -110,6 +124,11 @@ MainWidget::~MainWidget()
 
 void MainWidget::onOpenParamWidget()
 {
+    if ("停止采集" == m_startCaptureEcg->text())
+    {
+        qCritical() << "Please Stop Capture Ecg!";
+        return;
+    }
     if (NULL == m_paramWidget)
     {
         m_paramWidget = new ParamWidget();
@@ -128,35 +147,120 @@ void MainWidget::onOpenParamWidget()
     m_paramWidget->exec();
 }
 
-void MainWidget::onSetPortName()
+void MainWidget::onConnectBtnClicked()
 {
     m_ecgDriver->setPortName(m_comBox->currentText());
+    disableAllButton();
+    m_verifyButton->setEnabled(true);
+    m_configParamButton->setEnabled(true);
+    m_disconnectButton->setEnabled(true);
 }
 
-void MainWidget::onUpdatePauseButtonStatus()
+void MainWidget::disableAllButton()
 {
-    QPushButton* button = qobject_cast<QPushButton*>(sender());
-    if ("暂停" == button->objectName())
-    {
-        m_pauseButton->setText("继续");
-        m_pauseButton->setObjectName("继续");
-        emit setPauseStatus(false);
-    }
-    else
-    {
-        m_pauseButton->setText("暂停");
-        m_pauseButton->setObjectName("暂停");
-        emit setPauseStatus(true);
-    }
+    m_connectButton->setEnabled(false);
+    m_verifyButton->setEnabled(false);
+    m_configParamButton->setEnabled(false);
+    m_startCaptureEcg->setEnabled(false);
+    m_disconnectButton->setEnabled(false);
 }
 
 void MainWidget::onUpdateReceiveNumber(int num)
 {
     m_receiveNumber += num;
     m_receiveNumberLabel->setText("     接收数量：" + QString::number(m_receiveNumber));
+    m_deviceReplied = true;
 }
 
-void MainWidget::onResetBytes()
+void MainWidget::onCaptureBtnChanged()
 {
+    disableAllButton();
     m_receiveNumber = 0;
+    QPushButton* button = qobject_cast<QPushButton*>(sender());
+    if ("开始采集" == button->objectName())
+    {
+        m_startCaptureEcg->setText("停止采集");
+        m_startCaptureEcg->setObjectName("停止采集");
+        m_startCaptureEcg->setEnabled(true);
+        m_deviceReplied = false;
+        emit startCaptureEcg();
+    }
+    else
+    {
+        m_startCaptureEcg->setText("开始采集");
+        m_startCaptureEcg->setObjectName("开始采集");
+        m_verifyButton->setEnabled(true);
+        m_configParamButton->setEnabled(true);
+        m_startCaptureEcg->setEnabled(true);
+        m_disconnectButton->setEnabled(true);
+        emit stopCaptureEcg();
+    }
+}
+
+void MainWidget::onVerifyEcgStatus(bool on)
+{
+    if (on)
+    {
+        //校准成功
+        m_startCaptureEcg->setEnabled(true);
+        m_messageText = "校准成功";
+    }
+    else
+    {
+        m_messageText = "校准失败";
+    }
+
+    execMsgDialog(m_messageText);
+
+    m_deviceReplied = true;
+    m_verifyButton->setEnabled(true);
+    m_configParamButton->setEnabled(true);
+    m_startCaptureEcg->setEnabled(true);
+    m_disconnectButton->setEnabled(true);
+}
+
+void MainWidget::onStartVerifyEcg()
+{
+    m_deviceReplied = false;
+    disableAllButton();
+    QTimer::singleShot(m_defaultTimerInterval, [this]() {
+        if (!m_deviceReplied)
+        {
+            m_messageText = "请求超时";
+            execMsgDialog(m_messageText);
+            onConnectBtnClicked();
+        }
+    });
+}
+
+void MainWidget::onDisconnectBtnChanged()
+{
+    disableAllButton();
+    m_connectButton->setEnabled(true);
+}
+
+void MainWidget::execMsgDialog(QString& text)
+{
+    //m_messageText = "请求超时";
+    if (!m_messageDlg)
+    {
+        m_messageDlg = new QDialog();
+        m_messageDlg->setAttribute(Qt::WA_DeleteOnClose);
+        QVBoxLayout* layout = new QVBoxLayout;
+        layout->addWidget(new QLabel(text), Qt::AlignCenter);
+        m_messageDlg->setLayout(layout);
+    }
+
+    m_messageDlg->exec();
+    m_messageText = "";
+    m_messageDlg = NULL;
+}
+
+void MainWidget::onSerialPortChanged()
+{
+    m_comBox->clear();
+    foreach(const QSerialPortInfo & info, QSerialPortInfo::availablePorts())
+    {
+        m_comBox->addItem(info.portName());
+    }
 }

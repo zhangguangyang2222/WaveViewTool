@@ -7,7 +7,7 @@ Q_DECLARE_METATYPE(QVector<short>)
 int main(int argc, char* argv[])
 {
     QApplication a(argc, argv);
-    QApplication::setApplicationName("单道仪心电图示工具V1.3");
+    QApplication::setApplicationName("单道仪心电图示工具");
     QApplication::setWindowIcon(QIcon(":/DemoForSingleLeadEcgView/resource/ecg.jpg"));
     qRegisterMetaType<QVector<short>>("QVector<short>");
     MainWidget mainWidget;

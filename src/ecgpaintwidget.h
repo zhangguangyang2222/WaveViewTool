@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QtWidgets/QWidget>
-#include <QTimer>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
@@ -21,7 +20,7 @@ public:
 
 public slots:
     void onProcessEcgData(const QVector<short> data);
-    void onResetReceive();
+    void onResetPaint();
     void onVoltageRangeChanged(int);
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
@@ -29,7 +28,8 @@ public slots:
     void onSetVoltageMvPerGridY(QString);
     void onSetMaxVoltage(QString);
     void onSetTimeMsPerGridX(QString);
-    void onPauseDrawn(bool);
+    void onPauseDrawn();
+    void onStartDrawn();
     void onSetBaseLine(int);
     void onUpdateDrawnBytes(int);
 
@@ -66,10 +66,10 @@ private:
     int m_flowSpeedValue;
     int m_sampleRateValue;
 
-    int m_voltageMvPerGridY;
-    int m_maxVoltage;
+    double m_voltageMvPerGridY;
+    double m_maxVoltage;
     int m_timeMsPerGridX;
-    int m_intervalTimeUs;
+    const int m_intervalTimeMs = 1;
     int m_lastVoltage;
 
     QPixmap m_gridPixmap;

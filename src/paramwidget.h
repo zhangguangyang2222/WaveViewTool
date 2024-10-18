@@ -19,10 +19,9 @@ struct EcgParam
     int ecg_sample_level;
     int ecg_device_timer_interval;
     int ecg_amp_param;
-    int ecg_voltage_per_grid;
-    int ecg_max_voltage;
+    double ecg_voltage_per_grid;
+    double ecg_max_voltage;
     int ecg_time_per_grid;
-    int ecg_interval_time;
 };
 
 class ParamWidget : public QDialog
@@ -73,7 +72,6 @@ private:
     QComboBox* m_ecgVoltagePerGrid;
     QComboBox* m_ecgMaxVoltage;
     QComboBox* m_ecgTimePerGrid;
-    QLineEdit* m_ecgIntervalTime;
 
     QPushButton* m_saveParamButton;
     QPushButton* m_resetParamButton;
