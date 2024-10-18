@@ -1,8 +1,106 @@
 #include "smoothline.h"
 #include <QDebug>
 
+short summary(QVector<short>& data, int startIndex, int endIndex)
+{
+    short sum = 0;
+    if (data.size() - 1 < endIndex || startIndex > endIndex)
+    {
+        return 0xFFFF;
+    }
+    for (int i = startIndex; i < endIndex + 1; i++)
+    {
+        sum += data[i];
+    }
+    
+    return sum;
+}
+
+void ac::SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size)
+{
+    // 如果数据长度小于窗口大小，则调整窗口大小
+    if (input_ecg.size() < window_size)
+    {
+        window_size = input_ecg.size();
+        if (window_size == 0)
+        {
+            return;
+        }
+    }
+    // 确保 output_ecg 的大小与 input_ecg 相同
+    output_ecg.resize(input_ecg.size());
+
+    QVector<double> temp(input_ecg.size(), 0.0);  // 使用临时 double 数组来计算
+
+    // 用于计算平均的累计和
+    double sum = 0;
+    int count = 0;
+
+    // 初始化前 half_window 的和
+    for (int i = 0; i < window_size / 2 && i < input_ecg.size(); i++)
+    {
+        sum += input_ecg[i];
+        count++;
+    }
+
+    // 计算平滑值
+    for (int i = 0; i < input_ecg.size(); i++)
+    {
+        // 添加窗口右侧新元素（如果存在）
+        if (i + window_size / 2 < input_ecg.size())
+        {
+            sum += input_ecg[i + window_size / 2];
+            count++;
+        }
+
+        // 计算平均并存储结果
+        temp[i] = sum / count;
+
+        // 移除窗口左侧旧元素（如果存在）
+        if (i - window_size / 2 >= 0)
+        {
+            sum -= input_ecg[i - window_size / 2];
+            count--;
+        }
+    }
+
+    // 将平滑结果存入 output_ecg 中
+    for (int i = 0; i < input_ecg.size(); i++)
+    {
+        output_ecg[i] = static_cast<short>(temp[i]);
+    }
+}
+
+int ac::checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int voltage_threshold)
+{
+    short prev_avg = 0;
+    for (int i = front_ref_len; i < input_ecg.size(); i++)
+    {
+        if(i < front_ref_len)
+        prev_avg = 1.0f * summary(input_ecg, i - front_ref_len, i-1) / front_ref_len;
+        //double post_avg = 1.0f * summary(input_ecg, input_ecg.size() - refLen, input_ecg.size() - 1) / refLen;
+        
+        qDebug() << "##############################################################";
+        qDebug() << "voltage_threshold:" << voltage_threshold;
+        qDebug() << "prev_avg:" << prev_avg;
+        qDebug() << "input_ecg[i]:" << input_ecg[i];
+        //qDebug() << "post_avg:" << post_avg;
+        qDebug() << "##############################################################";
+
+        if (prev_avg < voltage_threshold && 
+            input_ecg[i] > voltage_threshold)
+        {
+            qDebug() << "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<ac find";
+            return i;
+        }
+    }
+
+    return -1;
+}
 
 
+
+#if 0
 int ac::SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size, int voltage_threshold) 
 {
     // 如果数据长度小于窗口大小，则调整窗口大小
@@ -88,7 +186,7 @@ int ac::SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, i
 
     return r_wave_index;  // 返回R波的索引值，未检测到则为0
 }
-
+#endif
 
 
 #if 0

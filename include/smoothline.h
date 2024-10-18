@@ -23,5 +23,6 @@ namespace ac
 * \return     R波的index，无0
 * \remarks    其它信息
 ******************************************************************************/
-    int SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size, int voltage_threshold);
+    void SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size);
+    int checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int voltage_threshold);
 }

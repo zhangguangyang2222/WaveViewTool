@@ -12,13 +12,13 @@
 #define ECG_SCALE(x) (2.417 * x - 1240)
 
 //************校验宏定义************
-#define CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_level) \
+#define CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_preLevel) \
     (rcvdata.size() == 12 && \
      rcvdata.at(0) == 0x0a && \
      rcvdata.at(1) == 0x06 && \
      rcvdata.at(2) == 0x07 && \
      rcvdata.at(3) == setLevelCmd[3] && \
-     rcvdata.at(4) == m_level && \
+     rcvdata.at(4) == m_preLevel && \
           static_cast<unsigned char>(rcvdata.at(10)) == \
         ((static_cast<unsigned char>(rcvdata.at(0)) + \
           static_cast<unsigned char>(rcvdata.at(1)) + \
@@ -119,6 +119,7 @@ private:
     void sendEcgLevel();
     void resetFlag();
     void printHexQba(QByteArray& byteArray);
+    void calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage);
 
     QVector<short> m_ecgData;
     QSerialPort* m_serialPort;
@@ -127,7 +128,8 @@ private:
     bool m_saveStatus;
     QThread* m_thread;
 
-    int             m_level;
+    int             m_preLevel;
+    int             m_totalLevel;
     int             m_ampParam;
     int             m_timerInterval;
     int m_currentWorkMode;
@@ -136,6 +138,10 @@ private:
     bool m_setECGParamReplied;
     qint64 m_lastCaptureTimestamp;
 
-    short max_voltage;
+    short m_max_voltage;
+    short m_min_voltage;
+    const int m_refBufferLenth = 2048;
+    QVector<short> m_refBuffer;
+    QVector<short> m_smoothBuffer;
 };
 
