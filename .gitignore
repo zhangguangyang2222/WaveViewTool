@@ -21,5 +21,3 @@ obj/
 *.exp
 *.obj
 memory_leak_report.txt
-*.txt
-*.ini
