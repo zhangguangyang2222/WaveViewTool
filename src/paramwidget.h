@@ -9,6 +9,9 @@
 #include <QLineEdit>
 
 #define INI_CONFIG_FILENAME "./resource/config/clientcpp.ini"
+#define VOLTAGE_THRESHOLD 400
+#define SMOOTH_ALG
+
 struct EcgParam
 {
     int ecg_flow_speed;

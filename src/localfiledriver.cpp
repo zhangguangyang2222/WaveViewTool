@@ -4,6 +4,7 @@
 #include "localfiledriver.h"
 #include "windows.h"
 #include "paramwidget.h"
+#include "smoothline.h"
 
 LocalFileDriver::LocalFileDriver(QString filePath)
 {
@@ -54,6 +55,14 @@ void LocalFileDriver::sendEcgDataSegment()
         ecgDataSegment.append(m_ecgData[i]);
         if (!(i % 16))
         {
+#ifdef NONE
+            int rIndex = ac::SmoothECGSignal(ecgDataSegment, ecgDataSegment.size(), VOLTAGE_THRESHOLD);
+            if (rIndex && ecgDataSegment[rIndex] > 0)
+            {
+                //有R波
+                ecgDataSegment[rIndex] |= (1 << 14); //第15位bit置1以标识R波
+            }
+#endif
             emit haveEcgDataInSerialPort(ecgDataSegment);
             emit updateBytes(ecgDataSegment.size());
             QThread::msleep(10);
@@ -61,6 +70,14 @@ void LocalFileDriver::sendEcgDataSegment()
         }
     }
 
+#ifdef NONE
+    int rIndex = ac::SmoothECGSignal(ecgDataSegment, ecgDataSegment.size(), VOLTAGE_THRESHOLD);
+    if (rIndex && ecgDataSegment[rIndex] > 0)
+    {
+        //有R波
+        ecgDataSegment[rIndex] |= (1 << 14); //第15位bit置1以标识R波
+    }
+#endif
     emit updateBytes(ecgDataSegment.size());
     emit haveEcgDataInSerialPort(ecgDataSegment);
 

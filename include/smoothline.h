@@ -9,15 +9,10 @@
 * \note       Copyright (c) 2020-2030  江苏霆升科技有限公司
 * \remarks    修改日志
 ******************************************************************************/
-#include "dll.h"
 #include <QVector>
 
-namespace ac {
-
-#ifdef __cplusplus
-    extern "C" {
-#endif
-
+namespace ac 
+{
 /*****************************************************************************/
 /**
 * \author     Zehui Wang
@@ -25,13 +20,8 @@ namespace ac {
 * \brief      传入ECG数据，生成平滑后的ECG信号
 * \param[in]  input_ecg    传入的ECG信号 
 * \param[in]  window_size  窗口大小
-* \return     void
+* \return     R波的index，无0
 * \remarks    其它信息
 ******************************************************************************/
-DLL_API void SmoothECGSignal(QVector<short> &input_ecg, int window_size);
-
-#ifdef __cplusplus
-    }
-#endif
-
-} // ac
+    int SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size, int voltage_threshold);
+}

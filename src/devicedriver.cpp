@@ -5,6 +5,7 @@
 #include "devicedriver.h"
 #include "windows.h"
 #include "paramwidget.h"
+#include "smoothline.h"
 
 const unsigned char requestECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
 const unsigned char stopECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0xFF, 0x13, 0x0F };
@@ -279,14 +280,11 @@ void DeviceDriver::readData()
                         short value = (high << 8) | low;
 
                         value = ECG_SCALE(value);
-
-                        if (value > 0 && 1 == rcvdata.at(3))
-                        {
-                            value |= (1 << 14); //第15位bit置1以标识R波
-                        }
                         m_ecgData.append(value);
                     }
-
+#ifdef SMOOTH_ALG
+                    //ac::SmoothECGSignal(m_ecgData, m_ecgData.size(), VOLTAGE_THRESHOLD);
+#endif
                     emit haveEcgDataInSerialPort(m_ecgData);
                     emit updateBytes(m_ecgData.size());
                     m_ecgData.clear();
@@ -306,7 +304,7 @@ void DeviceDriver::readData()
                     //校准成功帮单道仪打印出来最大最小值,Byte[4:7]
                     unsigned char max_high = (unsigned char)rcvdata.at(4);
                     unsigned char max_low = (unsigned char)rcvdata.at(5);
-                    short max_voltage = (max_high << 8) | max_low;
+                    max_voltage = (max_high << 8) | max_low;
 
                     unsigned char min_high = (unsigned char)rcvdata.at(6);
                     unsigned char min_low = (unsigned char)rcvdata.at(7);
@@ -371,14 +369,24 @@ void DeviceDriver::readData()
                             short value = (high << 8) | low;
 
                             value = ECG_SCALE(value);
-
-                            if (value > 0 && 1 == rcvdata.at(3))
-                            {
-                                value |= (1 << 14); //第15位bit置1以标识R波
-                            }
                             m_ecgData.append(value);
                         }
-
+#ifdef SMOOTH_ALG
+                        QVector<short> smoothEcgData;
+                        int rIndex = ac::SmoothECGSignal(m_ecgData, smoothEcgData, m_ecgData.size(), max_voltage*0.8);
+                        qDebug() << "threshold:" << max_voltage * 0.8 << \
+                                "rIndex:" << rIndex << "m_ecgData[rIndex]:" << m_ecgData[rIndex];
+                        for (int i = 0; i < m_ecgData.size(); i++)
+                        {
+                            qDebug() << "i:" << m_ecgData[i];
+                        }
+                        
+                        if (rIndex && m_ecgData[rIndex] > 0)
+                        {
+                            //有R波
+                            m_ecgData[rIndex] |= (1 << 14); //第15位bit置1以标识R波
+                        }
+#endif
                         emit haveEcgDataInSerialPort(m_ecgData); 
                         emit updateBytes(m_ecgData.size());
 

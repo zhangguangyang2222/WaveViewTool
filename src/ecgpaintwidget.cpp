@@ -267,12 +267,13 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         short ecgData = m_ecgData[i];
         //R波的最高两位是01，普通负值ecg最高两位是11
         char max2Bit = ecgData >> 14;
-        
+
         if (1 == max2Bit)
         {
             ecgData <<= 2;
             ecgData >>= 2;
         }
+
         double voltage = ecgData / 1000.0f;
         int y1 = m_lastDrawnY;
         int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);

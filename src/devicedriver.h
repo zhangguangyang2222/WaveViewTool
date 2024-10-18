@@ -135,5 +135,7 @@ private:
     bool m_verifyECGDataReplied;
     bool m_setECGParamReplied;
     qint64 m_lastCaptureTimestamp;
+
+    short max_voltage;
 };
 

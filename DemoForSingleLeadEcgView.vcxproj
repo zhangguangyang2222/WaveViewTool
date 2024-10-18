@@ -64,7 +64,12 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <AdditionalOptions>/utf-8</AdditionalOptions>
+      <AdditionalIncludeDirectories>D:\work\Learning\Qt\DemoForSingleLeadEcgView\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>D:\work\Learning\Qt\DemoForSingleLeadEcgView\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -107,6 +112,7 @@
     <ClCompile Include="src\paramwidget.cpp" />
     <ClCompile Include="src\ecgpaintwidget.cpp" />
     <ClCompile Include="src\devicedriver.cpp" />
+    <ClCompile Include="src\smoothline.cpp" />
     <QtRcc Include="mainwidget.qrc" />
     <QtUic Include="mainwidget.ui" />
     <QtMoc Include="src\mainwidget.h" />
