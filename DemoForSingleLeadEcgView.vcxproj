@@ -69,7 +69,12 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <AdditionalOptions>/utf-8</AdditionalOptions>
+      <AdditionalIncludeDirectories>D:\work\Learning\Qt\DemoForSingleLeadEcgView\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>D:\work\Learning\Qt\DemoForSingleLeadEcgView\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>AlgorithmCored.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
     <ClCompile>
@@ -128,11 +133,25 @@
     <QtMoc Include="src\paramwidget.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\dll.h" />
+    <ClInclude Include="include\dllmain.h" />
+    <ClInclude Include="include\imageprocess.h" />
+    <ClInclude Include="include\modelprocess.h" />
+    <ClInclude Include="include\smoothline.h" />
+    <ClInclude Include="include\transformprocess.h" />
+    <ClInclude Include="include\vtkfixsurface.h" />
+    <ClInclude Include="include\vtkremovesurface.h" />
     <ClInclude Include="resource.h" />
     <QtMoc Include="src\localfiledriver.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="DemoForSingleLeadEcgView.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="libs\AlgorithmCored.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Library Include="libs\AlgorithmCored.lib" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
