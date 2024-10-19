@@ -70,46 +70,15 @@ void ac::SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, 
         output_ecg[i] = static_cast<short>(temp[i]);
     }
 }
-#include <QDateTime>
-#include <QFile>
-void writeECGDataToFile(const QString& fileName, const QString str)
-{
-    QFile file(fileName);
-    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) {
-        qWarning() << "Could not open file" << fileName << "for writing";
-        return;
-    }
 
-    QTextStream out(&file);
-
-    out << str << "\n";
-
-    file.close();
-}
 int ac::checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int voltage_threshold)
 {
     short prev_avg = 0;
     for (int i = front_ref_len; i < input_ecg.size(); i++)
     {
         prev_avg = 1.0f * summary(input_ecg, i - front_ref_len, i-1) / front_ref_len;
-        //double post_avg = 1.0f * summary(input_ecg, input_ecg.size() - refLen, input_ecg.size() - 1) / refLen;
-#if 1
-        qDebug() << "##############################################################";
-        qDebug() << "voltage_threshold:" << voltage_threshold;
-        qDebug() << "prev_avg:" << prev_avg;
-        qDebug() << "input_ecg[i]:" << input_ecg[i];
-        //qDebug() << "post_avg:" << post_avg;
-        qDebug() << "##############################################################";
-        writeECGDataToFile("ecglog.txt", QString("prev_avg:%1, voltage_threshold:%2, input_ecg[i]:%3, timestamp:%4\n").arg(prev_avg).arg(voltage_threshold).arg(input_ecg[i]).arg(QDateTime::currentMSecsSinceEpoch()));
-#endif
         if (prev_avg <= voltage_threshold && input_ecg[i] >= voltage_threshold)
         {
-            qDebug() << "find it....................,timestamp:" << QDateTime::currentMSecsSinceEpoch();
-            writeECGDataToFile("ecglog.txt", QString("find it....................,timestamp:%1\n").arg(QDateTime::currentMSecsSinceEpoch()));
-            if (i != -1)
-            {
-                writeECGDataToFile("ecglog.txt", QString("rIndex:%1\n").arg(i));
-            }
             return i;
         }
     }
