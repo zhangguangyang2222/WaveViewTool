@@ -25,7 +25,7 @@ DeviceDriver::DeviceDriver()
     m_saveStatus = false;
     m_lastCaptureTimestamp = 0;
     m_max_voltage = m_min_voltage = 0;
-    m_preLevel = 7;
+    m_preLevel = 8;
     m_totalLevel = 10;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
@@ -105,8 +105,8 @@ void DeviceDriver::openSerialPort()
 void DeviceDriver::onStartReceive()
 {
     m_ecgData.clear();
-    m_refBuffer.clear();
-    m_smoothBuffer.clear();
+    m_realtimeVerifyRefBuffer.clear();
+    m_tmpMoreSmoothedBuffer.clear();
     if (m_serialPort->isOpen())
     {
         resetFlag();
@@ -376,27 +376,32 @@ void DeviceDriver::readData()
                             value = ECG_SCALE(value);
                             m_ecgData.append(value);
                             
-                            m_refBuffer.append(value);
-                            if (m_refBuffer.size() > m_refBufferLenth)
+                            m_realtimeVerifyRefBuffer.append(value);
+                            if (m_realtimeVerifyRefBuffer.size() > m_realtimeVerifyRefBufferLenth)
                             {
-                                m_refBuffer = m_refBuffer.mid(m_refBuffer.size() - m_refBufferLenth, m_refBufferLenth);
+                                m_realtimeVerifyRefBuffer = m_realtimeVerifyRefBuffer.mid(m_realtimeVerifyRefBuffer.size() - m_realtimeVerifyRefBufferLenth, m_realtimeVerifyRefBufferLenth);
                             }
                         }
-                        int refLen = 2;
-                        calMaxAndMinVoltageFromEcgData(m_refBuffer, m_max_voltage, m_min_voltage);
-                        qDebug() << "m_max_voltage:" << m_max_voltage << "m_min_voltage:" << m_min_voltage;
+                        
+                        calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
 #ifdef SMOOTH_ALG
-                        QVector<short> smoothEcgData;
-                        ac::SmoothECGSignal(m_ecgData, smoothEcgData, m_ecgData.size());
-                        m_smoothBuffer.append(smoothEcgData);
+                        QVector<short> smoothedEcgData;
+                        ac::SmoothECGSignal(m_ecgData, smoothedEcgData, m_ecgData.size());
+                        m_tmpMoreSmoothedBuffer.append(smoothedEcgData);
 
-                        QVector<short> checkSmoothEcgData = smoothEcgData.mid(smoothEcgData.size() - m_ecgData.size() - refLen, refLen + m_ecgData.size());
-                        int rIndex = ac::checkIndexForRwave(checkSmoothEcgData, refLen, m_max_voltage * 1.0f * m_preLevel / m_totalLevel);
-                        qDebug() << "threshold:" << m_max_voltage * 1.0f * m_preLevel / m_totalLevel << \
-                            "rIndex:" << rIndex << "m_ecgData[rIndex]:" << m_ecgData[rIndex];
-                        if (rIndex && m_ecgData[rIndex] > 0)
+                        int truncateBeginIndex = m_tmpMoreSmoothedBuffer.size() - m_ecgData.size() - m_frontRefBufLen;
+                        int truncateLength = m_frontRefBufLen + m_ecgData.size();
+                        if (truncateBeginIndex < 0 || (truncateBeginIndex + truncateLength) > m_tmpMoreSmoothedBuffer.size())
                         {
-                            qDebug() << "find R, value:" << m_ecgData[rIndex];
+                            break;
+                        }
+                        m_tmpMoreSmoothedBuffer = m_tmpMoreSmoothedBuffer.mid(truncateBeginIndex, truncateLength);
+
+                        int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * m_preLevel / m_totalLevel);
+
+                        if (rIndex >= 0 && rIndex < m_ecgData.size() && m_ecgData[rIndex] > 0)
+                        {
+                            //qDebug() << "find R, rIndex:" << rIndex;
                             //有R波
                             m_ecgData[rIndex] |= (1 << 14); //第15位bit置1以标识R波
                         }
@@ -498,6 +503,10 @@ void DeviceDriver::handleSerialError(QSerialPort::SerialPortError error)
 void DeviceDriver::calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage)
 {
     // 从ecgData中从后往前取width个数据
+    if (ecgData.isEmpty())
+    {
+        return;
+    }
     maxVoltage = ecgData[0]; // 初始化为第一个元素
     minVoltage = ecgData[0]; // 初始化为第一个元素
 

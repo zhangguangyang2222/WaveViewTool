@@ -76,21 +76,18 @@ int ac::checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int vol
     short prev_avg = 0;
     for (int i = front_ref_len; i < input_ecg.size(); i++)
     {
-        if(i < front_ref_len)
         prev_avg = 1.0f * summary(input_ecg, i - front_ref_len, i-1) / front_ref_len;
         //double post_avg = 1.0f * summary(input_ecg, input_ecg.size() - refLen, input_ecg.size() - 1) / refLen;
         
-        qDebug() << "##############################################################";
-        qDebug() << "voltage_threshold:" << voltage_threshold;
-        qDebug() << "prev_avg:" << prev_avg;
-        qDebug() << "input_ecg[i]:" << input_ecg[i];
-        //qDebug() << "post_avg:" << post_avg;
-        qDebug() << "##############################################################";
+        //qDebug() << "##############################################################";
+        //qDebug() << "voltage_threshold:" << voltage_threshold;
+        //qDebug() << "prev_avg:" << prev_avg;
+        //qDebug() << "input_ecg[i]:" << input_ecg[i];
+        ////qDebug() << "post_avg:" << post_avg;
+        //qDebug() << "##############################################################";
 
-        if (prev_avg < voltage_threshold && 
-            input_ecg[i] > voltage_threshold)
+        if (prev_avg < voltage_threshold && input_ecg[i] > voltage_threshold)
         {
-            qDebug() << "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<ac find";
             return i;
         }
     }

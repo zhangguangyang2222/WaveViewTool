@@ -140,8 +140,9 @@ private:
 
     short m_max_voltage;
     short m_min_voltage;
-    const int m_refBufferLenth = 2048;
-    QVector<short> m_refBuffer;
-    QVector<short> m_smoothBuffer;
+    const int m_realtimeVerifyRefBufferLenth = 2048;
+    QVector<short> m_realtimeVerifyRefBuffer;
+    QVector<short> m_tmpMoreSmoothedBuffer;
+    const int m_frontRefBufLen = 1;
 };
 

@@ -248,7 +248,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
 
     QPainter waveformPainter(&m_waveformBuffer);
     QPen wavePen(QColor(2, 225, 215), 1.5);
-    QPen peakPen(QColor(255, 0, 0), 3);
+    QPen peakPen(QColor(255, 0, 0), 4);
 
     int width = this->width();
     int height = this->height();
