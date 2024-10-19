@@ -358,10 +358,10 @@ void DeviceDriver::readData()
                     //qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_ECG_DATA|type:" << static_cast<int>(rcvdata.at(3));
                     if (1 == rcvdata.at(3))
                     {
-                        qInfo() << "Notice Thread To Capture Image ............ \
-                                     timestamp:" << QDateTime::currentMSecsSinceEpoch() \
-                                        << "diff(ms):" << QDateTime::currentMSecsSinceEpoch() - m_lastCaptureTimestamp;
-                        m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
+                        //qInfo() << "Notice Thread To Capture Image ............ \
+                        //             timestamp:" << QDateTime::currentMSecsSinceEpoch() \
+                        //                << "diff(ms):" << QDateTime::currentMSecsSinceEpoch() - m_lastCaptureTimestamp;
+                        //m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
                     }
 
                     if (rcvdata.size() > 15 && rcvdata.size() % 2 == 0)
@@ -399,11 +399,16 @@ void DeviceDriver::readData()
 
                         int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * m_preLevel / m_totalLevel);
 
-                        if (rIndex >= 0 && rIndex < m_ecgData.size() && m_ecgData[rIndex] > 0)
+                        if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < m_ecgData.size() && m_ecgData[rIndex - m_frontRefBufLen] > 0)
                         {
-                            //qDebug() << "find R, rIndex:" << rIndex;
+                            qDebug() << "R-->diff:" << QDateTime::currentMSecsSinceEpoch() - m_lastCaptureTimestamp;
+                            if (m_realtimeVerifyRefBuffer.size() > 2000 && QDateTime::currentMSecsSinceEpoch() - m_lastCaptureTimestamp > 1000)
+                            {
+                                Sleep(1000000);
+                            }
+                            m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
                             //有R波
-                            m_ecgData[rIndex] |= (1 << 14); //第15位bit置1以标识R波
+                            m_ecgData[rIndex - m_frontRefBufLen] |= (1 << 14); //第15位bit置1以标识R波
                         }
 #endif
                         emit haveEcgDataInSerialPort(m_ecgData); 
