@@ -494,10 +494,11 @@ void DeviceDriver::handleSerialError(QSerialPort::SerialPortError error)
 void DeviceDriver::calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage)
 {
     // 从ecgData中从后往前取width个数据
-    if (ecgData.isEmpty())
+    if (ecgData.size() < 400)
     {
         return;
     }
+
     maxVoltage = ecgData[0]; // 初始化为第一个元素
     minVoltage = ecgData[0]; // 初始化为第一个元素
 
