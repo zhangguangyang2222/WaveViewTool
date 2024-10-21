@@ -254,7 +254,7 @@ void ParamWidget::onWriteParamToFile()
     ecgMixData |= (m_ecgAmpParamComboBox->currentText().toInt() << 16);
     ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toInt() << 8);
     ecgMixData |= (m_ecgDeviceTimerIntervalComboBox->currentText().toInt());
-    emit startEcgCapture(ecgMixData);
+    emit setEcgDeviceParam(ecgMixData);
 
     if (!m_message)
     {

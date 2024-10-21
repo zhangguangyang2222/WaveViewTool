@@ -40,7 +40,7 @@ signals:
     void viewSpanNumberChanged(int);
     void flowSpeedChanged(int);
     void sampleRateChanged(int);
-    void startEcgCapture(int level);
+    void setEcgDeviceParam(int level);
     void ecgVoltagePerGrid(QString);
     void ecgMaxVoltage(QString);
     void ecgTimePerGrid(QString);
