@@ -374,6 +374,11 @@ void DeviceDriver::readData()
                             }
                         }
                         
+                        if (m_saveStatus)
+                        {
+                            writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                        }
+
                         calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
 #ifdef SMOOTH_ALG
                         QVector<short> smoothedEcgData;
@@ -400,10 +405,6 @@ void DeviceDriver::readData()
                         emit haveEcgDataInSerialPort(m_ecgData); 
                         emit updateBytes(m_ecgData.size());
 
-                        if (m_saveStatus)
-                        {
-                            writeECGDataToFile("./ecg_data.txt", m_ecgData);
-                        }
                         m_ecgData.clear();
                     }
                     else 
@@ -461,14 +462,16 @@ void DeviceDriver::readData()
 void DeviceDriver::writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData)
 {
     QFile file(fileName);
-    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) {
+    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) 
+    {
         qWarning() << "Could not open file" << fileName << "for writing";
         return;
     }
 
     QTextStream out(&file);
 
-    for (short value : ecgData) {
+    for (short value : ecgData) 
+    {
         out << value << "\n";
     }
 
