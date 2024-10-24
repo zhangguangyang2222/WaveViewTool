@@ -1,4 +1,6 @@
-#pragma once
+#ifndef LOCAL_LOAD_H
+#define LOCAL_LOAD_H
+
 #include <QObject>
 #include <QApplication>
 #include <QThread>
@@ -10,7 +12,7 @@ class LocalFileDriver : public QObject
     Q_OBJECT
 
 public:
-    LocalFileDriver(QString filePath);
+    LocalFileDriver(const QString& filePath);
     ~LocalFileDriver();
 
 public slots:
@@ -19,15 +21,13 @@ public slots:
 signals:
     void haveEcgDataInSerialPort(const QVector<short> data);
     void updateBytes(int);
+
 private:
-    void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
-    void calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage);
+    void calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage);
 
     QString m_filePath;
     QThread* m_thread;
     QVector<short> m_ecgData;
-
-
     short m_max_voltage;
     short m_min_voltage;
     const int m_realtimeVerifyRefBufferLenth = 2048;
@@ -37,3 +37,4 @@ private:
     qint64 m_lastCaptureTimestamp;
 };
 
+#endif

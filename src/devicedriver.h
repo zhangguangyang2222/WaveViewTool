@@ -92,11 +92,11 @@ class DeviceDriver : public QObject
 public:
     DeviceDriver();
     ~DeviceDriver();
+    void setPortName(const QString portName);
 
 public slots:
-    void openSerialPort();
-    void closeSerialPort();
-    void setPortName(QString portName);
+    void onOpenSerialPort();
+    void onCloseSerialPort();
     void onStartReceive();
     void onStopReceive();
     void onSetSaveStatus(int);
@@ -110,16 +110,14 @@ signals:
     void serialPortChanged();
 
 private slots:
-    //void connectCom();
     void readData();
     void handleSerialError(QSerialPort::SerialPortError error);
 
 private:
-    void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
     void sendEcgLevel();
     void resetFlag();
-    void printHexQba(QByteArray& byteArray);
-    void calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage);
+    void printHexQba(const QByteArray& byteArray);
+    void calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage);
 
     QVector<short> m_ecgData;
     QSerialPort* m_serialPort;

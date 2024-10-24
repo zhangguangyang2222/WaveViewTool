@@ -25,9 +25,9 @@ public slots:
     void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
     void onSampleRateChanged(int);
-    void onSetVoltageMvPerGridY(QString);
-    void onSetMaxVoltage(QString);
-    void onSetTimeMsPerGridX(QString);
+    void onSetVoltageMvPerGridY(const QString&);
+    void onSetMaxVoltage(const QString&);
+    void onSetTimeMsPerGridX(const QString&);
     void onPauseDrawn();
     void onStartDrawn();
     void onSetBaseLine(int);
@@ -35,7 +35,6 @@ public slots:
 
 signals:
     void updateBytes(int);
-    void haveEcgDataInSerialPort(const QVector<short> data);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -111,7 +111,7 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
 {
     QList<QUrl> urlList = event->mimeData()->urls();
     QString fileName = urlList.at(0).toLocalFile();
-    qDebug() << "加载文件：" << fileName;
+    qInfo() << "加载文件：" << fileName;
 
     m_ecgData.clear();
     QVector<short> m_ecgData;
@@ -126,19 +126,19 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
 }
 
-void EcgPaintWidget::onSetVoltageMvPerGridY(QString value)
+void EcgPaintWidget::onSetVoltageMvPerGridY(const QString& value)
 {
     m_voltageMvPerGridY = value.toDouble();
     updateGrid();
 }
 
-void EcgPaintWidget::onSetTimeMsPerGridX(QString value)
+void EcgPaintWidget::onSetTimeMsPerGridX(const QString& value)
 {
     m_timeMsPerGridX = value.toDouble();
     updateGrid();
 }
 
-void EcgPaintWidget::onSetMaxVoltage(QString value)
+void EcgPaintWidget::onSetMaxVoltage(const QString& value)
 {
     m_maxVoltage = value.toDouble();
     updateGrid();

@@ -33,6 +33,8 @@ class ParamWidget : public QDialog
 public:
     ParamWidget(QWidget* parent = NULL);
     static EcgParam& getEcgParam();
+    static void writeECGDataToFile(const QString& fileName, const QString& str);
+    static void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
 
 signals:
     void saveSwitchChanged(int);
@@ -41,9 +43,9 @@ signals:
     void flowSpeedChanged(int);
     void sampleRateChanged(int);
     void setEcgDeviceParam(int level);
-    void ecgVoltagePerGrid(QString);
-    void ecgMaxVoltage(QString);
-    void ecgTimePerGrid(QString);
+    void ecgVoltagePerGrid(const QString&);
+    void ecgMaxVoltage(const QString&);
+    void ecgTimePerGrid(const QString&);
 
 private slots:
     void onSetFlowSpeed(int);

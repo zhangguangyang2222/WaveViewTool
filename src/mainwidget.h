@@ -31,7 +31,7 @@ private slots:
     void onOpenParamWidget();
     void onCaptureBtnChanged();
     void onStartVerifyEcg();
-    void execMsgDialog(QString& text);
+    void execMsgDialog(const QString& text);
     void onSerialPortChanged();
      
 private:

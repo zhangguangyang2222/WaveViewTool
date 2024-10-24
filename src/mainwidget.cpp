@@ -88,12 +88,12 @@ MainWidget::MainWidget(QWidget* parent)
     vlayout->addSpacing(20);
     this->setLayout(vlayout);
 
-    connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::openSerialPort);
+    connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onOpenSerialPort);
     connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onConnectBtnClicked);
     connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
     connect(m_verifyButton, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
     connect(m_verifyButton, &QPushButton::clicked, this, &MainWidget::onStartVerifyEcg);
-    connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::closeSerialPort);
+    connect(m_disconnectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onCloseSerialPort);
     connect(m_disconnectButton, &QPushButton::clicked, this, &MainWidget::onDisconnectBtnChanged);
     connect(this, &MainWidget::stopCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
     connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onStartDrawn);
@@ -239,7 +239,7 @@ void MainWidget::onDisconnectBtnChanged()
     m_connectButton->setEnabled(true);
 }
 
-void MainWidget::execMsgDialog(QString& text)
+void MainWidget::execMsgDialog(const QString& text)
 {
     //m_messageText = "请求超时";
     if (!m_messageDlg)

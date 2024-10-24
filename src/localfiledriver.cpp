@@ -6,12 +6,15 @@
 #include "windows.h"
 #include "paramwidget.h"
 #include "smoothline.h"
+#include <QDebug>
 
-LocalFileDriver::LocalFileDriver(QString filePath)
+unsigned int m_ecgIndex;
+
+LocalFileDriver::LocalFileDriver(const QString& filePath)
 {
     m_lastCaptureTimestamp = 0;
     m_max_voltage = m_min_voltage = 0;
-
+    m_ecgIndex = 0;
     m_thread = new QThread();
     this->moveToThread(m_thread);
     
@@ -73,6 +76,7 @@ void LocalFileDriver::sendEcgDataSegment()
 /********************************************************************/
 
         ecgDataSegment.append(m_ecgData[i]);
+        m_ecgIndex++;
         if (!(i % 16))
         {
 #ifndef REMOVE_RED_POINT
@@ -89,21 +93,26 @@ void LocalFileDriver::sendEcgDataSegment()
             if (truncateBeginIndex < 0 || (truncateBeginIndex + truncateLength) > m_tmpMoreSmoothedBuffer.size())
             {
                 continue;
-            }
+            } 
             m_tmpMoreSmoothedBuffer = m_tmpMoreSmoothedBuffer.mid(truncateBeginIndex, truncateLength);
 
             int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * 0.7);
 
             if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < ecgDataSegment.size() && ecgDataSegment[rIndex - m_frontRefBufLen] > 0)
             {
-                m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
-                //有R波
+                int diff = m_ecgIndex - m_lastCaptureTimestamp;
+                if (diff < 500)
+                {
+                    continue;
+                }
+
+                m_lastCaptureTimestamp = m_ecgIndex;
                 ecgDataSegment[rIndex - m_frontRefBufLen] |= (1 << 14); //第15位bit置1以标识R波
             }
 
             /********************************************************************/
 #else
-            writeECGDataToFile("./ecg_data_bak.txt", ecgDataSegment);
+            ParamWidget::writeECGDataToFile("./ecg_data_bak.txt", ecgDataSegment);
 #endif
             emit haveEcgDataInSerialPort(ecgDataSegment);
             emit updateBytes(ecgDataSegment.size());
@@ -112,21 +121,13 @@ void LocalFileDriver::sendEcgDataSegment()
         }
     }
 
-#ifdef NONE
-    int rIndex = ac::SmoothECGSignal(ecgDataSegment, ecgDataSegment.size(), VOLTAGE_THRESHOLD);
-    if (rIndex && ecgDataSegment[rIndex] > 0)
-    {
-        //有R波
-        ecgDataSegment[rIndex] |= (1 << 14); //第15位bit置1以标识R波
-    }
-#endif
     emit updateBytes(ecgDataSegment.size());
     emit haveEcgDataInSerialPort(ecgDataSegment);
 
     m_thread->quit();
 }
 
-void LocalFileDriver::calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage)
+void LocalFileDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage)
 {
     // 从ecgData中从后往前取width个数据
     if (ecgData.size() < 400)
@@ -148,22 +149,4 @@ void LocalFileDriver::calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, sho
             minVoltage = ecgData[i];  // 更新最小值
         }
     }
-}
-
-void LocalFileDriver::writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData)
-{
-    QFile file(fileName);
-    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) 
-    {
-        return;
-    }
-
-    QTextStream out(&file);
-
-    for (short value : ecgData) 
-    {
-        out << value << "\n";
-    }
-
-    file.close();
 }

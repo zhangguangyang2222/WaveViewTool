@@ -1,6 +1,8 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSettings>
+#include <QTextStream>
+#include <QFile>
 #include "paramwidget.h"
 
 ParamWidget::ParamWidget(QWidget* parent)
@@ -320,4 +322,37 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
 
     return s_ecgParam;
+}
+
+void ParamWidget::writeECGDataToFile(const QString& fileName, const QString& str)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) 
+    {
+        return;
+    }
+
+    QTextStream out(&file);
+
+    out << str << "\n";
+
+    file.close();
+}
+
+void ParamWidget::writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::Append | QIODevice::WriteOnly))
+    {
+        return;
+    }
+
+    QTextStream out(&file);
+
+    for (short value : ecgData)
+    {
+        out << value << "\n";
+    }
+
+    file.close();
 }

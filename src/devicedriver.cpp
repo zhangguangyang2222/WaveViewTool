@@ -65,7 +65,7 @@ DeviceDriver::~DeviceDriver()
     }
 }
 
-void DeviceDriver::setPortName(QString portName)
+void DeviceDriver::setPortName(const QString portName)
 {
     m_portName = portName;
 }
@@ -79,7 +79,7 @@ void DeviceDriver::resetFlag()
     m_serialPort->clear();
 }
 
-void DeviceDriver::openSerialPort()
+void DeviceDriver::onOpenSerialPort()
 {
     if (m_serialPort->isOpen()) 
     {
@@ -99,7 +99,7 @@ void DeviceDriver::openSerialPort()
     }
 
     resetFlag();
-    qDebug("success to open serial port");
+    qInfo("success to open serial port");
 }
 
 void DeviceDriver::onStartReceive()
@@ -189,7 +189,7 @@ void DeviceDriver::onSetEcgParam(int mixEcgData)
     m_preLevel = level;
     m_timerInterval = timerInterval;
     qInfo("startEcg enter, m_ampParam:%d m_preLevel:%d m_timerInterval:%d\n", m_ampParam, m_preLevel, m_timerInterval);
-    openSerialPort();
+    onOpenSerialPort();
     sendEcgLevel();
 }
 
@@ -220,11 +220,11 @@ void DeviceDriver::sendEcgLevel()
     }
 }
 
-void DeviceDriver::closeSerialPort()
+void DeviceDriver::onCloseSerialPort()
 {
     if (NULL == m_serialPort)
     {
-        qDebug("serial port pointer is NULL");
+        qCritical("serial port pointer is NULL");
         return;
     }
 
@@ -238,11 +238,11 @@ void DeviceDriver::closeSerialPort()
 
         QThread::msleep(100);
         m_serialPort->close();
-        qDebug("serial port is closed");
+        qInfo("serial port is closed");
     }
 }
 
-void DeviceDriver::printHexQba(QByteArray& byteArray)
+void DeviceDriver::printHexQba(const QByteArray& byteArray)
 {
     QString result;
     for (int i = 0; i < byteArray.size(); ++i)
@@ -250,7 +250,7 @@ void DeviceDriver::printHexQba(QByteArray& byteArray)
         result += QString("%1 ").arg(static_cast<unsigned char>(byteArray[i]), 2, 16, QChar('0')).toUpper();
     }
 
-    qDebug() << result.trimmed();
+    qInfo() << result.trimmed();
 }
 
 
@@ -302,7 +302,7 @@ void DeviceDriver::readData()
             }
             else if (CHECK_VERIFY_ECG_DATA_REPLY(rcvdata))
             {
-                qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| success";
+                qInfo() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| success";
                 m_verifyECGDataReplied = true;
                 if (1 == rcvdata.at(3))
                 {
@@ -341,7 +341,7 @@ void DeviceDriver::readData()
             {
                 if (CHECK_REQUEST_ECG_DATA_REPLY(rcvdata))
                 {
-                    qDebug() << "REQUEST_ECG_DATA_MODE|CHECK_REQUEST_ECG_DATA_REPLY| success";
+                    qInfo() << "REQUEST_ECG_DATA_MODE|CHECK_REQUEST_ECG_DATA_REPLY| success";
                     m_requestECGDataReplied = true;
                     continue;
                 }
@@ -376,7 +376,7 @@ void DeviceDriver::readData()
                         
                         if (m_saveStatus)
                         {
-                            writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                            ParamWidget::writeECGDataToFile("./ecg_data.txt", m_ecgData);
                         }
 
                         calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
@@ -425,7 +425,7 @@ void DeviceDriver::readData()
             // 读取设置档位后的回复
             if (CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_preLevel))
             {
-                qDebug() << "SET_ECG_PARAM_MODE|CHECK_SET_ECG_LEVEL_REPLY| success";
+                qInfo() << "SET_ECG_PARAM_MODE|CHECK_SET_ECG_LEVEL_REPLY| success";
                 m_setECGParamReplied = true;
                 //设置参数成功后帮单道仪打印出来相关信息,Byte[3:9]
                 unsigned char first_high = (unsigned char)rcvdata.at(5);
@@ -459,25 +459,6 @@ void DeviceDriver::readData()
     }
 }
 
-void DeviceDriver::writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData)
-{
-    QFile file(fileName);
-    if (!file.open(QIODevice::Append | QIODevice::WriteOnly)) 
-    {
-        qWarning() << "Could not open file" << fileName << "for writing";
-        return;
-    }
-
-    QTextStream out(&file);
-
-    for (short value : ecgData) 
-    {
-        out << value << "\n";
-    }
-
-    file.close();
-}
-
 
 void DeviceDriver::onSetSaveStatus(int value)
 {
@@ -494,7 +475,7 @@ void DeviceDriver::handleSerialError(QSerialPort::SerialPortError error)
     }
 }
 
-void DeviceDriver::calMaxAndMinVoltageFromEcgData(QVector<short> ecgData, short& maxVoltage, short& minVoltage)
+void DeviceDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage)
 {
     // 从ecgData中从后往前取width个数据
     if (ecgData.size() < 400)
