@@ -22,3 +22,4 @@ obj/
 *.obj
 memory_leak_report.txt
 /ecglog.txt
+/resource/ecglog.txt

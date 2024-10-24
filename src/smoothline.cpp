@@ -85,23 +85,21 @@ int ac::checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int vol
         prev_avg = 1.0f * summary(input_ecg, i - front_ref_len, i-1) / front_ref_len;
 
 #ifdef QT_DEBUG
-        qDebug() << "##############################################################";
-        qDebug() << "voltage_threshold:" << voltage_threshold;
-        qDebug() << "prev_avg:" << prev_avg;
-        qDebug() << "input_ecg[i]:" << input_ecg[i];
-        //qDebug() << "post_avg:" << post_avg;
-        qDebug() << "##############################################################";
-        ParamWidget::writeECGDataToFile("ecglog.txt", QString("prev_avg:%1, voltage_threshold:%2, input_ecg[i]:%3, timestamp:%4\n").arg(prev_avg).arg(voltage_threshold).arg(input_ecg[i]).arg(m_ecgIndex));
+        //qDebug() << "##############################################################";
+        //qDebug() << "voltage_threshold:" << voltage_threshold;
+        //qDebug() << "prev_avg:" << prev_avg;
+        //qDebug() << "input_ecg[i]:" << input_ecg[i];
+        //qDebug() << "##############################################################";
+        ParamWidget::writeECGDataToFile(ECG_LOG_FILE, QString("prev_avg:%1, voltage_threshold:%2, input_ecg[i]:%3, timestamp:%4\n").arg(prev_avg).arg(voltage_threshold).arg(input_ecg[i]).arg(m_ecgIndex));
 #endif
-
         if (prev_avg <= voltage_threshold && input_ecg[i] >= voltage_threshold)
         {
 #ifdef QT_DEBUG
-            qDebug() << "find it....................,timestamp:" << m_ecgIndex;
-            ParamWidget::writeECGDataToFile("ecglog.txt", QString("find it....................,timestamp:%1\n").arg(m_ecgIndex));
+            //qDebug() << "find it....................,timestamp:" << m_ecgIndex;
+            ParamWidget::writeECGDataToFile(ECG_LOG_FILE, QString("find it....................,timestamp:%1\n").arg(m_ecgIndex));
             if (i != -1)
             {
-                ParamWidget::writeECGDataToFile("ecglog.txt", QString("rIndex:%1\n").arg(i));
+                ParamWidget::writeECGDataToFile(ECG_LOG_FILE, QString("rIndex:%1\n").arg(i));
             }
 #endif
             return i;

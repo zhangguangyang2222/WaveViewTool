@@ -11,6 +11,7 @@
 #define INI_CONFIG_FILENAME "./resource/config/clientcpp.ini"
 #define VOLTAGE_THRESHOLD 400
 #define SMOOTH_ALG
+#define ECG_LOG_FILE "./resource/ecglog.txt"
 
 struct EcgParam
 {
@@ -35,6 +36,7 @@ public:
     static EcgParam& getEcgParam();
     static void writeECGDataToFile(const QString& fileName, const QString& str);
     static void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
+    static bool deleteFile(const QString& fileName);
 
 signals:
     void saveSwitchChanged(int);

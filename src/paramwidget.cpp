@@ -356,3 +356,9 @@ void ParamWidget::writeECGDataToFile(const QString& fileName, const QVector<shor
 
     file.close();
 }
+
+bool ParamWidget::deleteFile(const QString& fileName)
+{
+    QFile file(fileName);
+    return file.remove();
+}

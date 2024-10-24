@@ -13,8 +13,10 @@ unsigned int m_ecgIndex;
 LocalFileDriver::LocalFileDriver(const QString& filePath)
 {
     m_lastCaptureTimestamp = 0;
-    m_max_voltage = m_min_voltage = 0;
+    m_max_voltage = 700;
+    m_min_voltage = 0;
     m_ecgIndex = 0;
+    ParamWidget::deleteFile(ECG_LOG_FILE);
     m_thread = new QThread();
     this->moveToThread(m_thread);
     
@@ -82,7 +84,6 @@ void LocalFileDriver::sendEcgDataSegment()
 #ifndef REMOVE_RED_POINT
             /********************************************************************/
             calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
-
             QVector<short> smoothedEcgData;
             ac::SmoothECGSignal(ecgDataSegment, smoothedEcgData, ecgDataSegment.size());
             m_tmpMoreSmoothedBuffer.append(smoothedEcgData);
@@ -96,12 +97,11 @@ void LocalFileDriver::sendEcgDataSegment()
             } 
             m_tmpMoreSmoothedBuffer = m_tmpMoreSmoothedBuffer.mid(truncateBeginIndex, truncateLength);
 
-            int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * 0.7);
-
+            int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * m_level);
             if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < ecgDataSegment.size() && ecgDataSegment[rIndex - m_frontRefBufLen] > 0)
             {
                 int diff = m_ecgIndex - m_lastCaptureTimestamp;
-                if (diff < 500)
+                if (diff < m_realtimeVerifyRefBufferLenth / 3)
                 {
                     continue;
                 }
@@ -130,14 +130,18 @@ void LocalFileDriver::sendEcgDataSegment()
 void LocalFileDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage)
 {
     // 从ecgData中从后往前取width个数据
-    if (ecgData.size() < 400)
+    if (ecgData.size() < m_realtimeVerifyRefBufferLenth)
     {
+        for (int i = 0; i < ecgData.size(); i++)
+        {
+            maxVoltage = ecgData[i] > maxVoltage ? ecgData[i] : maxVoltage;
+        }
         return;
     }
 
-    maxVoltage = ecgData[0]; // 初始化为第一个元素
+    maxVoltage = ecgData[0];
     minVoltage = ecgData[0]; // 初始化为第一个元素
-
+    
     for (int i = 0; i < ecgData.size(); i++)
     {
         if (ecgData[i] > maxVoltage)

@@ -126,6 +126,18 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
 }
 
+void EcgPaintWidget::mousePressEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton)
+    {
+        onStartDrawn();
+    }
+    else if (event->button() == Qt::RightButton)
+    {
+        onPauseDrawn();
+    }
+}
+
 void EcgPaintWidget::onSetVoltageMvPerGridY(const QString& value)
 {
     m_voltageMvPerGridY = value.toDouble();
