@@ -134,13 +134,14 @@ private:
     bool m_requestECGDataReplied;
     bool m_verifyECGDataReplied;
     bool m_setECGParamReplied;
-    qint64 m_lastCaptureTimestamp;
 
     short m_max_voltage;
     short m_min_voltage;
-    const int m_realtimeVerifyRefBufferLenth = 2048;
+    const int m_realtimeVerifyRefBufferLenth = 1024;
     QVector<short> m_realtimeVerifyRefBuffer;
     QVector<short> m_tmpMoreSmoothedBuffer;
-    const int m_frontRefBufLen = 1;
+    const int m_frontRefBufLen = 3;
+    unsigned int m_ecgIndex;
+    unsigned int m_lastCaptureIndex;
 };
 

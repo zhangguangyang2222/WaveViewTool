@@ -23,9 +23,9 @@ DeviceDriver::DeviceDriver()
     m_verifyECGDataReplied = false;
     m_setECGParamReplied = false;
     m_saveStatus = false;
-    m_lastCaptureTimestamp = 0;
     m_max_voltage = m_min_voltage = 0;
-    m_preLevel = 8;
+    m_ecgIndex = m_lastCaptureIndex = 0;
+    m_preLevel = 7;
     m_totalLevel = 10;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
@@ -104,6 +104,7 @@ void DeviceDriver::onOpenSerialPort()
 
 void DeviceDriver::onStartReceive()
 {
+    m_ecgIndex = m_lastCaptureIndex = 0;
     m_ecgData.clear();
     m_realtimeVerifyRefBuffer.clear();
     m_tmpMoreSmoothedBuffer.clear();
@@ -366,6 +367,7 @@ void DeviceDriver::readData()
 
                             value = ECG_SCALE(value);
                             m_ecgData.append(value);
+                            m_ecgIndex++;
                             
                             m_realtimeVerifyRefBuffer.append(value);
                             if (m_realtimeVerifyRefBuffer.size() > m_realtimeVerifyRefBufferLenth)
@@ -397,7 +399,13 @@ void DeviceDriver::readData()
 
                         if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < m_ecgData.size() && m_ecgData[rIndex - m_frontRefBufLen] > 0)
                         {
-                            m_lastCaptureTimestamp = QDateTime::currentMSecsSinceEpoch();
+                            int diff = m_ecgIndex - m_lastCaptureIndex;
+                            if (diff < m_realtimeVerifyRefBufferLenth / 3)
+                            {
+                                continue;
+                            }
+
+                            m_lastCaptureIndex = m_ecgIndex;
                             //有R波
                             m_ecgData[rIndex - m_frontRefBufLen] |= (1 << 14); //第15位bit置1以标识R波
                         }
