@@ -32,6 +32,7 @@ public slots:
     void onStartDrawn();
     void onSetBaseLine(int);
     void onUpdateDrawnBytes(int);
+    void onSetEcgAmpParam(int);
 
 signals:
     void updateBytes(int);
@@ -71,6 +72,7 @@ private:
     int m_timeMsPerGridX;
     const int m_intervalTimeMs = 1;
     int m_lastVoltage;
+    int m_ampParam;
 
     QPixmap m_gridPixmap;
     QPixmap m_waveformBuffer;
@@ -84,5 +86,8 @@ private:
     QMutex m_dataMutex;
     LocalFileDriver* m_localFileDriver;
     int m_drawnNumber;
+    int m_heartRate;
+    int m_ecgPointIndex;
+    int m_lastEcgPointIndex;
 };
 

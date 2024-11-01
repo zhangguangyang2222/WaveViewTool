@@ -142,6 +142,7 @@ void MainWidget::onOpenParamWidget()
         connect(m_paramWidget, &ParamWidget::ecgVoltagePerGrid, m_ecgPaintWidget, &EcgPaintWidget::onSetVoltageMvPerGridY);
         connect(m_paramWidget, &ParamWidget::ecgMaxVoltage, m_ecgPaintWidget, &EcgPaintWidget::onSetMaxVoltage);
         connect(m_paramWidget, &ParamWidget::ecgTimePerGrid, m_ecgPaintWidget, &EcgPaintWidget::onSetTimeMsPerGridX);
+        connect(m_paramWidget, &ParamWidget::setEcgDeviceParam, m_ecgPaintWidget, &EcgPaintWidget::onSetEcgAmpParam);
     }
 
     m_paramWidget->exec();

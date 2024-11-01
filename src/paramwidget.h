@@ -48,6 +48,7 @@ signals:
     void ecgVoltagePerGrid(const QString&);
     void ecgMaxVoltage(const QString&);
     void ecgTimePerGrid(const QString&);
+    void ecgAmpParam(const QString&);
 
 private slots:
     void onSetFlowSpeed(int);
