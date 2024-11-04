@@ -125,7 +125,11 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
 
     file.close();
     onResetPaint();
-    m_localFileDriver = new LocalFileDriver(fileName);
+    m_localFileDriver = LocalFileDriver::getInstance(fileName);
+    // 断开已有的信号连接，避免重复连接
+    disconnect(m_localFileDriver, &LocalFileDriver::haveEcgDataInSerialPort, this, &EcgPaintWidget::onProcessEcgData);
+    disconnect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
+    // 重新连接信号和槽
     connect(m_localFileDriver, &LocalFileDriver::haveEcgDataInSerialPort, this, &EcgPaintWidget::onProcessEcgData);
     connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
 }

@@ -12,9 +12,9 @@ class LocalFileDriver : public QObject
     Q_OBJECT
 
 public:
-    LocalFileDriver(const QString& filePath);
+    static LocalFileDriver* getInstance(const QString& filePath);
     ~LocalFileDriver();
-
+    
 public slots:
     void sendEcgDataSegment();
 
@@ -23,7 +23,10 @@ signals:
     void updateBytes(int);
 
 private:
+    explicit LocalFileDriver(const QString& filePath);
     void calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage);
+    LocalFileDriver(const LocalFileDriver&) = delete;
+    LocalFileDriver& operator=(const LocalFileDriver&) = delete;
 
     QString m_filePath;
     QThread* m_thread;
@@ -36,6 +39,7 @@ private:
     const int m_frontRefBufLen = 3;
     qint64 m_lastCaptureTimestamp;
     const double m_level = 0.7;
+    static LocalFileDriver* m_instance;
 };
 
 #endif

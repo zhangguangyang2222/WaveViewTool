@@ -7,10 +7,14 @@
 #include "paramwidget.h"
 #include "smoothline.h"
 #include <QDebug>
+#include <QMutexLocker>
 
 unsigned int m_ecgIndex;
 
-LocalFileDriver::LocalFileDriver(const QString& filePath)
+// 静态成员初始化
+LocalFileDriver* LocalFileDriver::m_instance = nullptr;
+
+LocalFileDriver::LocalFileDriver(const QString& filePath) : m_filePath(filePath) 
 {
     m_lastCaptureTimestamp = 0;
     m_max_voltage = 700;
@@ -19,17 +23,33 @@ LocalFileDriver::LocalFileDriver(const QString& filePath)
     ParamWidget::deleteFile(ECG_LOG_FILE);
     m_thread = new QThread();
     this->moveToThread(m_thread);
-    
+
     QTimer::singleShot(500, this, &LocalFileDriver::sendEcgDataSegment);
     connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
     connect(m_thread, &QThread::finished, this, &QObject::deleteLater);
 
     m_thread->start();
-    m_filePath = filePath;
+}
+
+LocalFileDriver* LocalFileDriver::getInstance(const QString& filePath)
+{
+    static QMutex mutex;
+    QMutexLocker locker(&mutex);
+
+    if (m_instance == nullptr) 
+    {
+        m_instance = new LocalFileDriver(filePath);
+    }
+    return m_instance;
 }
 
 LocalFileDriver::~LocalFileDriver()
 {
+    if (m_thread && m_thread->isRunning()) 
+    {
+        m_thread->quit();
+        m_thread->wait();
+    }
 }
 
 void LocalFileDriver::sendEcgDataSegment()
