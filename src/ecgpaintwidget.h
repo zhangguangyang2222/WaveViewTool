@@ -70,7 +70,7 @@ private:
     double m_voltageMvPerGridY;
     double m_maxVoltage;
     int m_timeMsPerGridX;
-    const int m_intervalTimeMs = 1;
+    int m_intervalTimeMs = 1;
     int m_lastVoltage;
     int m_ampParam;
 

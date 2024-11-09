@@ -9,7 +9,7 @@
 #include <QByteArray>
 
 //#define ECG_SCALE(x) (9900 * x / 4096 - 1240)
-#define ECG_SCALE(x) (0.80 * x - 2480)
+#define ECG_SCALE(x) (0.80 * x - 1250)
 
 //************校验宏定义************
 #define CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_preLevel) \

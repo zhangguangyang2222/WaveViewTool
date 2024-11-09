@@ -20,7 +20,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
     m_viewSpanNumberValue = ecgParam.view_span_number;
-    m_sampleRateValue = ecgParam.sample_rate;
+    m_intervalTimeMs = m_sampleRateValue = ecgParam.sample_rate;
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
@@ -41,21 +41,26 @@ void EcgPaintWidget::onSetViewSpan(int value)
 void EcgPaintWidget::onVoltageRangeChanged(int value)
 {
     m_voltageRangeValue = value;
+    updateGrid();
 }
 
 void EcgPaintWidget::onViewSpanNumberChanged(int value)
 {
     m_viewSpanNumberValue = value;
+    updateGrid();
 }
 
 void EcgPaintWidget::onFlowSpeedChanged(int value)
 {
     m_flowSpeedValue = value;
+    updateGrid();
 }
 
 void EcgPaintWidget::onSampleRateChanged(int value)
 {
     m_sampleRateValue = value;
+    m_intervalTimeMs = m_sampleRateValue;
+    updateGrid();
 }
 
 void EcgPaintWidget::onResetPaint()
@@ -196,15 +201,13 @@ void EcgPaintWidget::updateGrid()
     QPen gridPen(QColor(180, 180, 180), 1, Qt::DashLine);
     QPen baselinePen(QColor(255, 255, 0), 2);
 
-    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX / (m_intervalTimeMs * m_sampleRateValue) * (width * 1.0 / m_viewSpanNumberValue));
-    int xTime = 0;
+    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX * (width * 1.0 / m_viewSpanNumberValue));
     for (int x = 0; x < width; x += timeGridSpacing) 
     {
         painter.setPen(gridPen);
         painter.drawLine(x, 0, x, height);
         painter.setPen(baselinePen);
-        painter.drawText(x + 2, centerY + 12, QString::number(xTime));
-        xTime += m_timeMsPerGridX;
+        painter.drawText(x + 2, centerY + 12, QString::number(x * m_intervalTimeMs));
     }
 
     double voltageGridSpacing = m_voltageMvPerGridY * m_scaleFactor;
@@ -276,7 +279,7 @@ void EcgPaintWidget::updateGrid()
     painter.setPen(bottomValueTextPen);
     painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ampParam));
     painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY));
-    painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX));
+    painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs));
 
     // 绘制单位文本
     painter.setPen(bottomLabelTextPen);
@@ -351,7 +354,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         {
             waveformPainter.setPen(peakPen);
             waveformPainter.drawPoint(x2, y2+1);
-            m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex);
+            m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex) / m_intervalTimeMs;
             m_lastEcgPointIndex = m_ecgPointIndex;
         }
 
@@ -383,7 +386,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     QPen topValueTextPen(topValueColor);
     //*********************心率 数量 当前值 
     int topLabelOffsetX[] = { -40, 100, 240 };  // 标签的X偏移量
-    int topValueOffsetX[] = { 0,   140, 300 };    // 数值的X偏移量
+    int topValueOffsetX[] = { -6, 140, 290 };    // 数值的X偏移量
     int topUnitOffsetX[] = { 10,  190, 325 };    // 单位的X偏移量
 
     painter.fillRect(baseX + topLabelOffsetX[0], topBaseY - 15, 600, 20, Qt::black);
