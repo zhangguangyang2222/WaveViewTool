@@ -27,8 +27,10 @@ DeviceDriver::DeviceDriver()
     m_ecgIndex = m_lastCaptureIndex = 0;
     m_preLevel = 7;
     m_totalLevel = 10;
+    
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
+    m_ampParam = ecgParam.ecg_amp_param;
 
     m_serialPort = new QSerialPort();
     connect(m_serialPort, &QSerialPort::readyRead, this, &DeviceDriver::readData);
