@@ -285,7 +285,7 @@ void DeviceDriver::readData()
                         unsigned char low = (unsigned char)ecgdata.at(i + 1);
                         short value = (high << 8) | low;
 
-                        value = ECG_SCALE(value);
+                        value = ECG_SCALE(value, m_ampParam);
                         m_ecgData.append(value);
                     }
 #ifdef SMOOTH_ALG
@@ -365,7 +365,7 @@ void DeviceDriver::readData()
                             unsigned char low = (unsigned char)ecgdata.at(i + 1);
                             short value = (high << 8) | low;
 
-                            value = ECG_SCALE(value);
+                            value = ECG_SCALE(value, m_ampParam);
                             m_ecgData.append(value);
                             m_ecgIndex++;
                             
