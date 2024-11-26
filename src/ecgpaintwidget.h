@@ -77,6 +77,7 @@ private:
     QPixmap m_gridPixmap;
     QPixmap m_waveformBuffer;
     QPixmap m_cachedPixmap;
+    QPixmap m_baselineBuffer;
 
     bool m_isPauseDrawn;
     int m_baseLinePosition;

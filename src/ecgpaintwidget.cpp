@@ -221,9 +221,6 @@ void EcgPaintWidget::updateGrid()
         painter.drawLine(0, static_cast<int>(y), width, static_cast<int>(y));
     }
 
-    painter.setPen(baselinePen);
-    painter.drawLine(0, static_cast<int>(centerY), width, static_cast<int>(centerY));
-
     QPen arrowPen(QColor(255, 255, 0), 2);
     painter.setPen(arrowPen);
     painter.drawLine(0, static_cast<int>(centerY), 13, static_cast<int>(centerY));
@@ -290,6 +287,9 @@ void EcgPaintWidget::updateGrid()
 
     m_waveformBuffer = QPixmap(this->size());
     m_waveformBuffer.fill(Qt::transparent);
+
+    m_baselineBuffer = QPixmap(this->size());
+    m_baselineBuffer.fill(Qt::transparent);
 }
 
 void EcgPaintWidget::paintEvent(QPaintEvent* event)
@@ -313,14 +313,18 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     painter.drawPixmap(0, 0, m_gridPixmap);
 
     QPainter waveformPainter(&m_waveformBuffer);
+    QPainter baselinePainter(&m_baselineBuffer);
     QPen wavePen(QColor(2, 225, 215), 1.5);
     QPen peakPen(QColor(255, 0, 0), 4);
+    QPen baselinePen(QColor(255, 255, 0), 2);
 
     int width = this->width();
     int height = this->height();
 
     double centerY = m_baseLinePosition;
-    int x = m_lastDrawnX;
+
+    int x1 = m_lastDrawnX;
+    int x2 = (m_lastDrawnX + 1) % width;
 
     for (int i = m_currentPaintIndex; i < m_ecgData.size(); i += m_sampleRateValue)
     {
@@ -339,30 +343,49 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
 
         double voltage = ecgData / 1000.0f;
-        int y = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
+        int y1 = m_lastDrawnY;
+        int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
 
         waveformPainter.setCompositionMode(QPainter::CompositionMode_Source);
-        waveformPainter.fillRect(x, 0, 100, height, Qt::transparent); // 清除当前位置
-
+        waveformPainter.fillRect(x2, 0, 100, height, Qt::transparent); // 清除当前位置
         waveformPainter.setCompositionMode(QPainter::CompositionMode_SourceOver);
         waveformPainter.setPen(wavePen);
-        waveformPainter.drawPoint(x, y);
+        waveformPainter.drawPoint(x2, y2);
+
+        if (abs(x1 - x2) == 1 && x1 * x2)
+        {
+            waveformPainter.setPen(wavePen);
+            waveformPainter.drawLine(x1, y1, x2, y2);
+        }
+
+        baselinePainter.setCompositionMode(QPainter::CompositionMode_Source);
+        baselinePainter.fillRect(x2, 0, 100, height, Qt::transparent); // 清除当前位置
+        baselinePainter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        baselinePainter.setPen(wavePen);
+        baselinePainter.drawPoint(x2, centerY);
+
+        baselinePainter.setPen(baselinePen);
+        baselinePainter.drawLine(x1, centerY, x2, centerY);
 
         if (1 == max2Bit)
         {
             waveformPainter.setPen(peakPen);
-            waveformPainter.drawPoint(x, y + 1);
+            waveformPainter.drawPoint(x2, y2 + 1);
             m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex) / m_intervalTimeMs;
             m_lastEcgPointIndex = m_ecgPointIndex;
         }
 
-        x = (x + 1) % width;
+        m_lastDrawnX = x2;
+        m_lastDrawnY = y2;
+        x1 = x2;
+        x2 = (x2 + 1) % width;
     }
 
     m_currentPaintIndex = m_ecgData.size();
-    m_lastDrawnX = x;
+
 
     painter.drawPixmap(0, 0, m_waveformBuffer);
+    painter.drawPixmap(0, 0, m_baselineBuffer);
 
     /**************************绘制上标签****************************/
     painter.setFont(m_paintFont);
