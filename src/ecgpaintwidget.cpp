@@ -5,7 +5,7 @@
 #include "paramwidget.h"
 
 EcgPaintWidget::EcgPaintWidget(QWidget* parent)
-    : QWidget(parent), m_currentPaintIndex(0), m_bufferOffset(0), m_lastDrawnX(0), m_lastDrawnY(0), m_drawnNumber(0)
+    : QWidget(parent), m_currentPaintIndex(0), m_lastDrawnX(0), m_lastDrawnY(0), m_drawnNumber(0)
 {
     setAcceptDrops(true);
     m_heartRate = 0;
@@ -34,7 +34,6 @@ EcgPaintWidget::~EcgPaintWidget()
 
 void EcgPaintWidget::onSetViewSpan(int value)
 {
-    m_drawIndex = 0;
     repaint();
 }
 
@@ -67,12 +66,9 @@ void EcgPaintWidget::onResetPaint()
 {
     m_ecgPointIndex = 0;
     m_drawnNumber = 0;
-    m_drawIndex = 0;
     m_currentPaintIndex = 0;
     m_isPauseDrawn = false;
     m_ecgData.clear();
-    m_passBuffer = QPixmap(this->size());
-    m_passBuffer.fill(QColor(0, 0, 0));
     updateGrid();
     repaint();
 }
@@ -125,10 +121,7 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     m_ecgData.clear();
     QVector<short> m_ecgData;
     updateGrid();
-    m_passBuffer = QPixmap(this->size());
-    m_passBuffer.fill(QColor(0, 0, 0));
 
-    file.close();
     onResetPaint();
     m_localFileDriver = LocalFileDriver::getInstance(fileName);
     // 断开已有的信号连接，避免重复连接

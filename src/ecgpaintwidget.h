@@ -49,16 +49,8 @@ private slots:
 private:
     void updateGrid();
 
-    QFile file;
-    QTextStream in;
     QVector<short> m_ecgData;
-    int maxValue = 0;
-    int m_drawIndex = 0;
-    int m_scaleValue = 5;
     int m_currentPaintIndex = 0;
-    QPixmap m_passBuffer;
-    QPixmap m_gridBuffer;
-    int m_bufferOffset;
     int m_lastDrawnX;
     int m_lastDrawnY;
 
