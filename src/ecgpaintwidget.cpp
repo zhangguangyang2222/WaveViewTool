@@ -320,11 +320,9 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int height = this->height();
 
     double centerY = m_baseLinePosition;
+    int x = m_lastDrawnX;
 
-    int x1 = m_lastDrawnX;
-    int x2 = (m_lastDrawnX + 1) % width;
-
-    for (int i = m_currentPaintIndex; i < m_ecgData.size(); i+=m_sampleRateValue)
+    for (int i = m_currentPaintIndex; i < m_ecgData.size(); i += m_sampleRateValue)
     {
         if (m_isPauseDrawn)
         {
@@ -332,9 +330,8 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
         m_ecgPointIndex++;
         short ecgData = m_ecgData[i];
-        //R波的最高两位是01，普通负值ecg最高两位是11
-        char max2Bit = ecgData >> 14;
 
+        char max2Bit = ecgData >> 14;
         if (1 == max2Bit)
         {
             ecgData <<= 2;
@@ -342,70 +339,54 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
 
         double voltage = ecgData / 1000.0f;
-        int y1 = m_lastDrawnY;
-        int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
+        int y = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
 
-        if (abs(x1 - x2) == 1)
-        {
-            waveformPainter.setPen(wavePen);
-            waveformPainter.drawLine(x1, y1, x2, y2);
-        }
+        waveformPainter.setCompositionMode(QPainter::CompositionMode_Source);
+        waveformPainter.fillRect(x, 0, 100, height, Qt::transparent); // 清除当前位置
+
+        waveformPainter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        waveformPainter.setPen(wavePen);
+        waveformPainter.drawPoint(x, y);
+
         if (1 == max2Bit)
         {
             waveformPainter.setPen(peakPen);
-            waveformPainter.drawPoint(x2, y2+1);
+            waveformPainter.drawPoint(x, y + 1);
             m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex) / m_intervalTimeMs;
             m_lastEcgPointIndex = m_ecgPointIndex;
         }
 
-        if (x1 * x2 == 0)
-        {
-            m_waveformBuffer.fill(Qt::transparent);
-        }
-
-        x1 = x2;
-        m_lastDrawnY = y2;
-        m_lastDrawnX = x2;
-        x2 = (x2 + 1) % width;
+        x = (x + 1) % width;
     }
 
     m_currentPaintIndex = m_ecgData.size();
+    m_lastDrawnX = x;
+
     painter.drawPixmap(0, 0, m_waveformBuffer);
 
     /**************************绘制上标签****************************/
     painter.setFont(m_paintFont);
-    // 定义文本位置和偏移量，方便调整和理解
-    int baseX = width * 0.8;     // 基准X坐标
-    int bottomBaseY = height - 10;     // 基准Y坐标
-    int topBaseY = 15;     // 基准Y坐标
+    int baseX = width * 0.8;
+    int topBaseY = 15;
 
-    // 定义颜色和字体相关的变量，方便维护
     QColor topLabelColor(255, 255, 255);
     QColor topValueColor(243, 197, 12);
     QPen topLabelTextPen(topLabelColor);
     QPen topValueTextPen(topValueColor);
-    //*********************心率 数量 当前值 
-    int topLabelOffsetX[] = { -40, 100, 240 };  // 标签的X偏移量
-    int topValueOffsetX[] = { -6, 140, 290 };    // 数值的X偏移量
-    int topUnitOffsetX[] = { 10,  190, 325 };    // 单位的X偏移量
+
+    int topLabelOffsetX[] = { -40, 100, 240 };
+    int topValueOffsetX[] = { -6, 140, 290 };
+    int topUnitOffsetX[] = { 10, 190, 325 };
 
     painter.fillRect(baseX + topLabelOffsetX[0], topBaseY - 15, 600, 20, Qt::black);
-    // 绘制标签文本
     painter.setPen(topLabelTextPen);
     painter.drawText(baseX + topLabelOffsetX[0], topBaseY, "心率: ");
     painter.drawText(baseX + topLabelOffsetX[1], topBaseY, "数量: ");
     painter.drawText(baseX + topLabelOffsetX[2], topBaseY, "当前值: ");
 
-    // 绘制数值文本
     painter.setPen(topValueTextPen);
     painter.drawText(baseX + topValueOffsetX[0], topBaseY, QString::number(m_heartRate));
     painter.drawText(baseX + topValueOffsetX[1], topBaseY, QString::number(m_drawnNumber));
     painter.drawText(baseX + topValueOffsetX[2], topBaseY, QString::number(m_ecgData.last() / 1000.0f, 'f', 2));
-
-    // 绘制单位文本
-    painter.setPen(topLabelTextPen);
-    painter.drawText(baseX + topUnitOffsetX[0], topBaseY, " 次");
-    painter.drawText(baseX + topUnitOffsetX[1], topBaseY, " 点");
-    painter.drawText(baseX + topUnitOffsetX[2], topBaseY, " mV");
     /**************************绘制上标签****************************/
 }
