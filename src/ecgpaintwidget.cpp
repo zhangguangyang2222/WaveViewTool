@@ -342,7 +342,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         waveformPainter.setCompositionMode(QPainter::CompositionMode_Source);
         waveformPainter.fillRect(x2, 0, 100, height, Qt::transparent); // 清除当前位置
         waveformPainter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        waveformPainter.setPen(baselinePen);
+        waveformPainter.setPen(wavePen);
         waveformPainter.drawPoint(x2, y2);
 
         if (abs(x1 - x2) == 1 && x1 * x2)
@@ -354,7 +354,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         baselinePainter.setCompositionMode(QPainter::CompositionMode_Source);
         baselinePainter.fillRect(x2, 0, 100, height, Qt::transparent); // 清除当前位置
         baselinePainter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        baselinePainter.setPen(wavePen);
+        baselinePainter.setPen(baselinePen);
         baselinePainter.drawPoint(x2, centerY);
 
         baselinePainter.setPen(baselinePen);
