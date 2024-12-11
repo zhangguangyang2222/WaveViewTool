@@ -72,25 +72,13 @@ ParamWidget::ParamWidget(QWidget* parent)
     }
     m_ecgSampleLevelComboBox->setFixedWidth(comboxWidth);
 
-    m_ecgDeviceTimerIntervalComboBox = new QComboBox();
-    for (i = 0; i < 10; i++)
-    {
-        m_ecgDeviceTimerIntervalComboBox->addItem(QString::number(i + 1));
-    }
-    int ecg_device_delay_parameter = ecgParam.ecg_device_timer_interval;
-    if (ecg_device_delay_parameter > 0 && ecg_device_delay_parameter < 11)
-    {
-        m_ecgDeviceTimerIntervalComboBox->setCurrentText(QString::number(ecg_device_delay_parameter));
-    }
-    m_ecgDeviceTimerIntervalComboBox->setFixedWidth(comboxWidth);
-
     m_ecgAmpParamComboBox = new QComboBox();
-    for (i = 0; i < 8; i++)
+    for (i = 1; i <= 8; i++)
     {
         m_ecgAmpParamComboBox->addItem(QString::number(i));
     }
     int ecg_amp_parameter = ecgParam.ecg_amp_param;
-    if (ecg_amp_parameter >= 0 && ecg_amp_parameter < 8)
+    if (ecg_amp_parameter > 0 && ecg_amp_parameter <= 8)
     {
         m_ecgAmpParamComboBox->setCurrentText(QString::number(ecg_amp_parameter));
     }
@@ -98,27 +86,27 @@ ParamWidget::ParamWidget(QWidget* parent)
 
     
     m_ecgVoltagePerGrid = new QComboBox();
-    for (i = 1; i < 5; i++)
+    for (i = 1; i < 11; i++)
     {
-        m_ecgVoltagePerGrid->addItem(QString::number(i * 0.05f, 'f', 2));
+        m_ecgVoltagePerGrid->addItem(QString::number(i * 0.1f, 'f', 1));
     }
     double ecg_voltage_per_grid = ecgParam.ecg_voltage_per_grid;
-    if (ecg_voltage_per_grid >= 0.05 && ecg_voltage_per_grid < 0.25)
+    if (ecg_voltage_per_grid >= 0.1f && ecg_voltage_per_grid <= 1.0f)
     {
-        m_ecgVoltagePerGrid->setCurrentText(QString::number(ecg_voltage_per_grid, 'f', 2));
+        m_ecgVoltagePerGrid->setCurrentText(QString::number(ecg_voltage_per_grid, 'f', 1));
     }
     m_ecgVoltagePerGrid->setFixedWidth(comboxWidth);
 
     m_ecgMaxVoltage = new QComboBox();
     for (i = 1; i < 26; i++)
     {
-        m_ecgMaxVoltage->addItem(QString::number(i * 0.2, 'f', 2));
+        m_ecgMaxVoltage->addItem(QString::number(i * 0.4, 'f', 1));
     }
 
     double ecg_max_voltage = ecgParam.ecg_max_voltage;
-    if (ecg_max_voltage > 0.1)
+    if (ecg_max_voltage >= 0.4)
     {
-        m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage, 'f', 2));
+        m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage, 'f', 1));
     }
     m_ecgMaxVoltage->setFixedWidth(comboxWidth);
 
@@ -137,10 +125,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     QHBoxLayout* ecgSampleLeveLayout = new QHBoxLayout();
     ecgSampleLeveLayout->addWidget(new QLabel("电生理采样档位："));
     ecgSampleLeveLayout->addWidget(m_ecgSampleLevelComboBox);
-
-    QHBoxLayout* ecgDeviceTimerIntervalLayout = new QHBoxLayout();
-    ecgDeviceTimerIntervalLayout->addWidget(new QLabel("心电设备延时参数："));
-    ecgDeviceTimerIntervalLayout->addWidget(m_ecgDeviceTimerIntervalComboBox);
 
     QHBoxLayout* ecgAmpParamLayout = new QHBoxLayout();
     ecgAmpParamLayout->addWidget(new QLabel("心电信号放大参数："));
@@ -197,7 +181,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(m_sampleRateLayout);
     vlayout->addLayout(m_saveSwitchLayout);
     vlayout->addLayout(ecgSampleLeveLayout);
-    vlayout->addLayout(ecgDeviceTimerIntervalLayout);
     vlayout->addLayout(ecgAmpParamLayout);
     vlayout->addLayout(ecgVoltagePerGridLayout);
     vlayout->addLayout(ecgTimePerGridLayout);
@@ -229,12 +212,11 @@ void ParamWidget::onResetParam()
     m_viewSpanNumber->setValue(1800);
     m_sampleRate->setValue(1);
 
-    m_ecgSampleLevelComboBox->setCurrentText("9");
-    m_ecgDeviceTimerIntervalComboBox->setCurrentText("8");
+    m_ecgSampleLevelComboBox->setCurrentText("8");
     m_ecgAmpParamComboBox->setCurrentText("1");
-    m_ecgVoltagePerGrid->setCurrentText("0.20");
-    m_ecgTimePerGrid->setCurrentText("100");
-    m_ecgMaxVoltage->setCurrentText("1.00");
+    m_ecgVoltagePerGrid->setCurrentText("0.4");
+    m_ecgTimePerGrid->setCurrentText("200");
+    m_ecgMaxVoltage->setCurrentText("2.0");
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -246,16 +228,14 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/view_span_number", QString::number(m_viewSpanNumber->value()));
     settings.setValue("EcgParam/sample_rate", QString::number(m_sampleRate->value()));
     settings.setValue("EcgParam/ecg_sample_level", m_ecgSampleLevelComboBox->currentText());
-    settings.setValue("EcgParam/ecg_device_timer_interval", m_ecgDeviceTimerIntervalComboBox->currentText());
     settings.setValue("EcgParam/ecg_amp_param", m_ecgAmpParamComboBox->currentText());
     settings.setValue("EcgParam/ecg_voltage_per_grid", m_ecgVoltagePerGrid->currentText());
     settings.setValue("EcgParam/ecg_max_voltage", m_ecgMaxVoltage->currentText());
     settings.setValue("EcgParam/ecg_time_per_grid", m_ecgTimePerGrid->currentText());
 
     int ecgMixData = 0;
-    ecgMixData |= (m_ecgAmpParamComboBox->currentText().toInt() << 16);
-    ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toInt() << 8);
-    ecgMixData |= (m_ecgDeviceTimerIntervalComboBox->currentText().toInt());
+    ecgMixData |= (m_ecgAmpParamComboBox->currentText().toUShort() << 16);
+    ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toUShort());
     emit setEcgDeviceParam(ecgMixData);
 
     if (!m_message)

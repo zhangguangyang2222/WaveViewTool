@@ -19,7 +19,7 @@ public slots:
     void sendEcgDataSegment();
 
 signals:
-    void haveEcgDataInSerialPort(const QVector<short> data);
+    void haveDataToRead(const QVector<short> data);
     void updateBytes(int);
 
 private:
@@ -33,13 +33,14 @@ private:
     QVector<short> m_ecgData;
     short m_max_voltage;
     short m_min_voltage;
-    const int m_realtimeVerifyRefBufferLenth = 1024;
+    const int m_realtimeVerifyRefBufferLenth = 2048;
     QVector<short> m_realtimeVerifyRefBuffer;
     QVector<short> m_tmpMoreSmoothedBuffer;
-    const int m_frontRefBufLen = 3;
+    const int m_frontRefBufLen = 1;
     qint64 m_lastCaptureTimestamp;
-    const double m_level = 0.7;
     static LocalFileDriver* m_instance;
+    float m_shreshold_percent;
+    short m_r_wave_voltage_threshold;
 };
 
 #endif

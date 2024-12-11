@@ -106,7 +106,7 @@ MainWidget::MainWidget(QWidget* parent)
     connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
     connect(m_startCaptureEcg, &QPushButton::clicked, this, &MainWidget::onCaptureBtnChanged);
 
-    connect(m_ecgDriver, &DeviceDriver::haveEcgDataInSerialPort, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
+    connect(m_ecgDriver, &DeviceDriver::haveDataToRead, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, m_ecgPaintWidget, &EcgPaintWidget::onUpdateDrawnBytes);
     connect(m_ecgDriver, &DeviceDriver::verifyEcgStatus, this, &MainWidget::onVerifyEcgStatus);

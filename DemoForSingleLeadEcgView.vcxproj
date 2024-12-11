@@ -112,7 +112,6 @@
     <ClCompile Include="src\paramwidget.cpp" />
     <ClCompile Include="src\ecgpaintwidget.cpp" />
     <ClCompile Include="src\devicedriver.cpp" />
-    <ClCompile Include="src\smoothline.cpp" />
     <QtRcc Include="mainwidget.qrc" />
     <QtUic Include="mainwidget.ui" />
     <QtMoc Include="src\mainwidget.h" />
@@ -139,14 +138,6 @@
     <QtMoc Include="src\paramwidget.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\dll.h" />
-    <ClInclude Include="include\dllmain.h" />
-    <ClInclude Include="include\imageprocess.h" />
-    <ClInclude Include="include\modelprocess.h" />
-    <ClInclude Include="include\smoothline.h" />
-    <ClInclude Include="include\transformprocess.h" />
-    <ClInclude Include="include\vtkfixsurface.h" />
-    <ClInclude Include="include\vtkremovesurface.h" />
     <ClInclude Include="resource.h" />
     <QtMoc Include="src\localfiledriver.h" />
   </ItemGroup>

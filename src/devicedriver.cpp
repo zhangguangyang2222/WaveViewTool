@@ -5,7 +5,6 @@
 #include "devicedriver.h"
 #include "windows.h"
 #include "paramwidget.h"
-#include "smoothline.h"
 
 const unsigned char requestECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0x01, 0x15, 0x0F };
 const unsigned char stopECGDataCmd[7] = { 0x0A, 0x08, 0x02, 0x00, 0xFF, 0x13, 0x0F };
@@ -24,10 +23,11 @@ DeviceDriver::DeviceDriver()
     m_setECGParamReplied = false;
     m_saveStatus = false;
     m_max_voltage = m_min_voltage = 0;
-    m_ecgIndex = m_lastCaptureIndex = 0;
-    m_preLevel = 7;
-    m_totalLevel = 10;
     
+    m_ecgIndex = m_lastCaptureIndex = 0;
+    m_preLevel = ParamWidget::getEcgParam().ecg_sample_level;
+    m_shreshold_percent = 1.0f * m_preLevel / ECG_SAMPLE_TOTAL_LEVEL;
+
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
     m_ampParam = ecgParam.ecg_amp_param;
@@ -184,14 +184,9 @@ void DeviceDriver::onVerifyEcg()
 
 void DeviceDriver::onSetEcgParam(int mixEcgData)
 {
-    byte ampParam = (mixEcgData >> 16) & 0xff;
-    byte level = (mixEcgData >> 8) & 0xff;
-    byte timerInterval = mixEcgData & 0xff;
-
-    m_ampParam = ampParam;
-    m_preLevel = level;
-    m_timerInterval = timerInterval;
-    qInfo("startEcg enter, m_ampParam:%d m_preLevel:%d m_timerInterval:%d\n", m_ampParam, m_preLevel, m_timerInterval);
+    m_ampParam = (mixEcgData >> 16) & 0xffff;
+    m_preLevel = mixEcgData & 0xffff;
+    qInfo("startEcg enter, m_ampParam:%d m_preLevel:%d\n", m_ampParam, m_preLevel);
     onOpenSerialPort();
     sendEcgLevel();
 }
@@ -202,7 +197,6 @@ void DeviceDriver::sendEcgLevel()
 
     int writeBytesCount = 0;
 
-    setLevelCmd[3] = m_timerInterval;
     setLevelCmd[4] = m_preLevel;
     setLevelCmd[5] = m_ampParam;
     setLevelCmd[6] = setLevelCmd[0] + setLevelCmd[1] + setLevelCmd[2] + setLevelCmd[3] + setLevelCmd[4] + setLevelCmd[5];
@@ -265,7 +259,7 @@ void DeviceDriver::readData()
         return;
     }
     QByteArray rcvdata;
-    
+
     while (m_serialPort->bytesAvailable())
     {
         rcvdata.append(m_serialPort->readAll());
@@ -287,13 +281,13 @@ void DeviceDriver::readData()
                         unsigned char low = (unsigned char)ecgdata.at(i + 1);
                         short value = (high << 8) | low;
 
-                        value = ECG_SCALE(value, m_ampParam);
+                        value = ECG_SCALE(value);
                         m_ecgData.append(value);
+
+                        m_realtimeVerifyRefBuffer.append(value);
                     }
-#ifdef SMOOTH_ALG
-                    //ac::SmoothECGSignal(m_ecgData, m_ecgData.size(), VOLTAGE_THRESHOLD);
-#endif
-                    emit haveEcgDataInSerialPort(m_ecgData);
+
+                    emit haveDataToRead(m_ecgData);
                     emit updateBytes(m_ecgData.size());
                     m_ecgData.clear();
                 }
@@ -309,34 +303,28 @@ void DeviceDriver::readData()
                 m_verifyECGDataReplied = true;
                 if (1 == rcvdata.at(3))
                 {
-                    //校准成功帮单道仪打印出来最大最小值,Byte[4:7]
-                    unsigned char max_high = (unsigned char)rcvdata.at(4);
-                    unsigned char max_low = (unsigned char)rcvdata.at(5);
-                    m_max_voltage = (max_high << 8) | max_low;
+                    qDebug() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| success";
+                    m_verifyECGDataReplied = true;
+                    if (1 == rcvdata.at(3))
+                    {
+                        calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
+                        m_r_wave_voltage_threshold = m_min_voltage + (m_max_voltage - m_min_voltage) * m_shreshold_percent;
 
-                    unsigned char min_high = (unsigned char)rcvdata.at(6);
-                    unsigned char min_low = (unsigned char)rcvdata.at(7);
-                    m_min_voltage = (min_high << 8) | min_low;
-                    qInfo() << "-----------------------------------------------\n";
-                    qInfo() << "max voltage:" << m_max_voltage << "   [hex:" << " 0x" + QString::number(m_max_voltage, 16).toUpper() << "]";
-                    qInfo() << "min voltage:" << m_min_voltage << "   [hex:" << " 0x" + QString::number(m_min_voltage, 16).toUpper() << "]";
-                    qInfo() << "amplify channel:" << static_cast<int>(rcvdata.at(8));
-                    qInfo() << "-----------------------------------------------\n";
-                    emit verifyEcgStatus(true);
+                        emit verifyEcgStatus(true);
+                    }
+                    else
+                    {
+                        qCritical() << "verify max/min voltage failed!";
+                        emit verifyEcgStatus(false);
+                    }
                 }
                 else
                 {
-                    qCritical() << "verify max/min voltage failed!";
+                    qCritical() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| failed!" << rcvdata.toHex();
                     emit verifyEcgStatus(false);
                 }
-            }
-            else
-            {
-                qCritical() << "VERIFY_ECG_DATA_MODE|CHECK_VERIFY_ECG_DATA_REPLY| failed!" << rcvdata.toHex();
-                emit verifyEcgStatus(false);
-            }
 
-            break;
+                break;
 
         case REQUEST_ECG_DATA_MODE:
             // 读取ECG data模式
@@ -367,57 +355,31 @@ void DeviceDriver::readData()
                             unsigned char low = (unsigned char)ecgdata.at(i + 1);
                             short value = (high << 8) | low;
 
-                            value = ECG_SCALE(value, m_ampParam);
+                            value = ECG_SCALE(value);
                             m_ecgData.append(value);
-                            m_ecgIndex++;
-                            
-                            m_realtimeVerifyRefBuffer.append(value);
-                            if (m_realtimeVerifyRefBuffer.size() > m_realtimeVerifyRefBufferLenth)
-                            {
-                                m_realtimeVerifyRefBuffer = m_realtimeVerifyRefBuffer.mid(m_realtimeVerifyRefBuffer.size() - m_realtimeVerifyRefBufferLenth, m_realtimeVerifyRefBufferLenth);
-                            }
                         }
-                        
+
+                        //m_currentIndex += m_ecgData.size();
+
+                        QVector<short> smoothedEcgData;
+                        SmoothECGSignal(m_ecgData, smoothedEcgData, m_ecgData.size());
+                        int rTrueIndex = checkRwaveFromBuffer(smoothedEcgData, m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_r_wave_voltage_threshold);
+                        if (0 <= rTrueIndex && rTrueIndex < m_ecgData.size())
+                        {
+                            //有R波
+                            m_ecgData[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
+                        }
+
+                        emit haveDataToRead(m_ecgData);
+                        emit updateBytes(m_ecgData.size());
+
                         if (m_saveStatus)
                         {
                             ParamWidget::writeECGDataToFile("./ecg_data.txt", m_ecgData);
                         }
-
-                        calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
-#ifdef SMOOTH_ALG
-                        QVector<short> smoothedEcgData;
-                        ac::SmoothECGSignal(m_ecgData, smoothedEcgData, m_ecgData.size());
-                        m_tmpMoreSmoothedBuffer.append(smoothedEcgData);
-
-                        int truncateBeginIndex = m_tmpMoreSmoothedBuffer.size() - m_ecgData.size() - m_frontRefBufLen;
-                        int truncateLength = m_frontRefBufLen + m_ecgData.size();
-                        if (truncateBeginIndex < 0 || (truncateBeginIndex + truncateLength) > m_tmpMoreSmoothedBuffer.size())
-                        {
-                            break;
-                        }
-                        m_tmpMoreSmoothedBuffer = m_tmpMoreSmoothedBuffer.mid(truncateBeginIndex, truncateLength);
-
-                        int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * m_preLevel / m_totalLevel);
-
-                        if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < m_ecgData.size() && m_ecgData[rIndex - m_frontRefBufLen] > 0)
-                        {
-                            int diff = m_ecgIndex - m_lastCaptureIndex;
-                            if (diff < m_realtimeVerifyRefBufferLenth / 3)
-                            {
-                                continue;
-                            }
-
-                            m_lastCaptureIndex = m_ecgIndex;
-                            //有R波
-                            m_ecgData[rIndex - m_frontRefBufLen] |= (1 << 14); //第15位bit置1以标识R波
-                        }
-#endif
-                        emit haveEcgDataInSerialPort(m_ecgData); 
-                        emit updateBytes(m_ecgData.size());
-
                         m_ecgData.clear();
                     }
-                    else 
+                    else
                     {
                         qWarning() << "Error data size!";
                         return;
@@ -445,16 +407,6 @@ void DeviceDriver::readData()
                 unsigned char second_high = (unsigned char)rcvdata.at(7);
                 unsigned char second_low = (unsigned char)rcvdata.at(8);
                 short second_voltage = (second_high << 8) | second_low;
-
-                m_totalLevel = rcvdata.at(3);
-                m_preLevel = rcvdata.at(4);
-                qInfo() << "-----------------------------------------------\n";
-                qInfo() << "total level:" << m_totalLevel;
-                qInfo() << "preselection level:" << m_preLevel;
-                qInfo() << "first voltage:" << first_voltage << "   [hex:" << " 0x" + QString::number(first_voltage, 16).toUpper() << "]";
-                qInfo() << "second voltage:" << second_voltage << "   [hex:" << " 0x" + QString::number(second_voltage, 16).toUpper() << "]";
-                qInfo() << "amplify channel:" << static_cast<int>(rcvdata.at(9));
-                qInfo() << "-----------------------------------------------\n";
             }
             else
             {
@@ -465,10 +417,10 @@ void DeviceDriver::readData()
 
         default:
             break;
+            }
         }
     }
 }
-
 
 void DeviceDriver::onSetSaveStatus(int value)
 {
@@ -498,11 +450,11 @@ void DeviceDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData,
 
     for (int i = 0; i < ecgData.size(); i++)
     {
-        if (ecgData[i] > maxVoltage) 
+        if (ecgData[i] > maxVoltage)
         {
             maxVoltage = ecgData[i];  // 更新最大值
         }
-        if (ecgData[i] < minVoltage) 
+        if (ecgData[i] < minVoltage)
         {
             minVoltage = ecgData[i];  // 更新最小值
         }
@@ -510,3 +462,114 @@ void DeviceDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData,
 }
 
 
+/*********************************/
+short DeviceDriver::summary(QVector<short>& data, int startIndex, int endIndex)
+{
+    short sum = 0;
+    if (data.size() - 1 < endIndex || startIndex > endIndex)
+    {
+        return 0xFFFF;
+    }
+    for (int i = startIndex; i < endIndex + 1; i++)
+    {
+        sum += data[i];
+    }
+
+    return sum;
+}
+
+void DeviceDriver::SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size)
+{
+    // 如果数据长度小于窗口大小，则调整窗口大小
+    if (input_ecg.size() < window_size)
+    {
+        window_size = input_ecg.size();
+        if (window_size == 0)
+        {
+            return;
+        }
+    }
+    // 确保 output_ecg 的大小与 input_ecg 相同
+    output_ecg.resize(input_ecg.size());
+
+    QVector<double> temp(input_ecg.size(), 0.0);  // 使用临时 double 数组来计算
+
+
+    int count = 0;
+    double sum = 0;
+    
+
+
+    for (int i = 0; i < window_size / 2 && i < input_ecg.size(); i++)
+    {
+        sum += input_ecg[i];
+        count++;
+    }
+
+    // 计算平滑值
+    for (int i = 0; i < input_ecg.size(); i++)
+    {
+        // 添加窗口右侧新元素（如果存在）
+        if (i + window_size / 2 < input_ecg.size())
+        {
+            sum += input_ecg[i + window_size / 2];
+            count++;
+        }
+
+        // 计算平均并存储结果
+        temp[i] = sum / count;
+
+        // 移除窗口左侧旧元素（如果存在）
+        if (i - window_size / 2 >= 0)
+        {
+            sum -= input_ecg[i - window_size / 2];
+            count--;
+        }
+    }
+
+    // 将平滑结果存入 output_ecg 中
+    for (int i = 0; i < input_ecg.size(); i++)
+    {
+        output_ecg[i] = static_cast<short>(temp[i]);
+    }
+}
+
+int DeviceDriver::checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int voltage_threshold)
+{
+    short prev_avg = 0;
+
+    for (int i = front_ref_len; i < input_ecg.size(); i++)
+    {
+        prev_avg = 1.0f * summary(input_ecg, i - front_ref_len, i - 1) / front_ref_len;
+        if (prev_avg <= voltage_threshold && input_ecg[i] >= voltage_threshold)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+int DeviceDriver::checkRwaveFromBuffer(const QVector<short>& ecg_data, QVector<short>& tmp_more_smoothed_buffer, int front_ref_buf_len, int threshold_voltage)
+{
+    tmp_more_smoothed_buffer.append(ecg_data);
+
+    int truncateBeginIndex = tmp_more_smoothed_buffer.size() - ecg_data.size() - front_ref_buf_len;
+    int truncateLength = front_ref_buf_len + ecg_data.size();
+    if (truncateBeginIndex < 0 || (truncateBeginIndex + truncateLength) > tmp_more_smoothed_buffer.size())
+    {
+        return -1;
+    }
+
+    tmp_more_smoothed_buffer = tmp_more_smoothed_buffer.mid(truncateBeginIndex, truncateLength);
+
+    int rIndex = checkIndexForRwave(tmp_more_smoothed_buffer, front_ref_buf_len, threshold_voltage);
+
+    if (rIndex >= front_ref_buf_len && \
+        rIndex - front_ref_buf_len < ecg_data.size() && ecg_data[rIndex - front_ref_buf_len] > 0)
+    {
+        return rIndex - front_ref_buf_len;
+    }
+
+    return -1;
+}

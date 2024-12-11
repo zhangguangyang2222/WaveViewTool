@@ -5,9 +5,9 @@
 #include <QDateTime>
 #include "windows.h"
 #include "paramwidget.h"
-#include "smoothline.h"
 #include <QDebug>
 #include <QMutexLocker>
+#include "devicedriver.h"
 
 unsigned int m_ecgIndex;
 
@@ -17,13 +17,13 @@ LocalFileDriver* LocalFileDriver::m_instance = nullptr;
 LocalFileDriver::LocalFileDriver(const QString& filePath) : m_filePath(filePath) 
 {
     m_lastCaptureTimestamp = 0;
-    m_max_voltage = 700;
+    m_max_voltage = 0;
     m_min_voltage = 0;
+    m_shreshold_percent = 1.0f * ParamWidget::getEcgParam().ecg_sample_level / ECG_SAMPLE_TOTAL_LEVEL;
     m_ecgIndex = 0;
     ParamWidget::deleteFile(ECG_LOG_FILE);
     m_thread = new QThread();
     this->moveToThread(m_thread);
-
     QTimer::singleShot(500, this, &LocalFileDriver::sendEcgDataSegment);
     connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
     connect(m_thread, &QThread::finished, this, &QObject::deleteLater);
@@ -78,6 +78,7 @@ void LocalFileDriver::sendEcgDataSegment()
     }
 
     file.close();
+    m_tmpMoreSmoothedBuffer.clear();
     QVector<short> ecgDataSegment;
     for (int i = 0; i < m_ecgData.size(); i++)
     {
@@ -90,9 +91,10 @@ void LocalFileDriver::sendEcgDataSegment()
 #else
 /********************************************************************/
         m_realtimeVerifyRefBuffer.append(m_ecgData[i]);
-        if (m_realtimeVerifyRefBuffer.size() > m_realtimeVerifyRefBufferLenth)
+        if (i < m_realtimeVerifyRefBufferLenth)
         {
-            m_realtimeVerifyRefBuffer = m_realtimeVerifyRefBuffer.mid(m_realtimeVerifyRefBuffer.size() - m_realtimeVerifyRefBufferLenth, m_realtimeVerifyRefBufferLenth);
+            calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
+            m_r_wave_voltage_threshold = m_min_voltage + (m_max_voltage - m_min_voltage) * m_shreshold_percent;
         }
 #endif
 /********************************************************************/
@@ -101,40 +103,16 @@ void LocalFileDriver::sendEcgDataSegment()
         m_ecgIndex++;
         if (!(i % 16))
         {
-#ifndef REMOVE_RED_POINT
-            /********************************************************************/
-            calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
             QVector<short> smoothedEcgData;
-            ac::SmoothECGSignal(ecgDataSegment, smoothedEcgData, ecgDataSegment.size());
-            m_tmpMoreSmoothedBuffer.append(smoothedEcgData);
-
-            int truncateBeginIndex = m_tmpMoreSmoothedBuffer.size() - ecgDataSegment.size() - m_frontRefBufLen;
-            int truncateLength = m_frontRefBufLen + ecgDataSegment.size();
-            
-            if (truncateBeginIndex < 0 || (truncateBeginIndex + truncateLength) > m_tmpMoreSmoothedBuffer.size())
+            DeviceDriver::SmoothECGSignal(ecgDataSegment, smoothedEcgData, ecgDataSegment.size());
+            int rTrueIndex = DeviceDriver::checkRwaveFromBuffer(smoothedEcgData, m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_r_wave_voltage_threshold);
+            if (0 <= rTrueIndex && rTrueIndex < ecgDataSegment.size())
             {
-                continue;
-            } 
-            m_tmpMoreSmoothedBuffer = m_tmpMoreSmoothedBuffer.mid(truncateBeginIndex, truncateLength);
-
-            int rIndex = ac::checkIndexForRwave(m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_max_voltage * 1.0f * m_level);
-            if (rIndex >= m_frontRefBufLen && rIndex - m_frontRefBufLen < ecgDataSegment.size() && ecgDataSegment[rIndex - m_frontRefBufLen] > 0)
-            {
-                int diff = m_ecgIndex - m_lastCaptureTimestamp;
-                if (diff < m_realtimeVerifyRefBufferLenth / 3)
-                {
-                    continue;
-                }
-
-                m_lastCaptureTimestamp = m_ecgIndex;
-                ecgDataSegment[rIndex - m_frontRefBufLen] |= (1 << 14); //第15位bit置1以标识R波
+                //有R波
+                ecgDataSegment[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
             }
 
-            /********************************************************************/
-#else
-            ParamWidget::writeECGDataToFile("./ecg_data_bak.txt", ecgDataSegment);
-#endif
-            emit haveEcgDataInSerialPort(ecgDataSegment);
+            emit haveDataToRead(ecgDataSegment);
             emit updateBytes(ecgDataSegment.size());
             QThread::msleep(10);
             ecgDataSegment.clear();
@@ -142,7 +120,7 @@ void LocalFileDriver::sendEcgDataSegment()
     }
 
     emit updateBytes(ecgDataSegment.size());
-    emit haveEcgDataInSerialPort(ecgDataSegment);
+    emit haveDataToRead(ecgDataSegment);
 
     m_thread->quit();
 }

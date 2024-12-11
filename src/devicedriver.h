@@ -9,7 +9,7 @@
 #include <QByteArray>
 
 //#define ECG_SCALE(x) (9900 * x / 4096 - 1240)
-#define ECG_SCALE(x, y) ((0.80 * x - 1250) / ((y+1)))
+#define ECG_SCALE(x) ((0.8*x-1240)*2.84)
 
 //************校验宏定义************
 #define CHECK_SET_ECG_LEVEL_REPLY(rcvdata, setLevelCmd, m_preLevel) \
@@ -49,7 +49,8 @@
                                   rcvdata.at(9) == 0x0f) 
 
 #define CHECK_REQUEST_ECG_DATA_REPLY(rcvdata) \
-    (rcvdata.at(0) == 0x0a && \
+    (rcvdata.size() == 6 && \
+     rcvdata.at(0) == 0x0a && \
      rcvdata.at(1) == 0x08 && \
      rcvdata.at(2) == 0x01 && \
      rcvdata.at(3) == 0x01 && \
@@ -57,7 +58,8 @@
      rcvdata.at(5) == 0x0f)
 
 #define CHECK_VERIFY_ECG_DATA_REPLY(rcvdata) \
-    (rcvdata.at(0) == 0x0a && \
+    (rcvdata.size() == 16 && \
+     rcvdata.at(0) == 0x0a && \
      rcvdata.at(1) == 0x07 && \
      rcvdata.at(2) == 0x06 && \
           static_cast<unsigned char>(rcvdata.at(9)) == \
@@ -73,10 +75,10 @@
      rcvdata.at(10) == 0x0f)
 
 #define CHECK_ECG_DATA(rcvdata) \
-    (rcvdata.at(0) == 'E' && \
+    (rcvdata.size() == 16 && \
+     rcvdata.at(0) == 'E' && \
      rcvdata.at(1) == 'C' && \
-     rcvdata.at(2) == 'G' && \
-     rcvdata.size() == 16)
+     rcvdata.at(2) == 'G')
 
 class DeviceDriver : public QObject
 {
@@ -94,6 +96,11 @@ public:
     ~DeviceDriver();
     void setPortName(const QString portName);
 
+    static short summary(QVector<short>& data, int startIndex, int endIndex);
+    static void SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size);
+    static int checkIndexForRwave(QVector<short>& input_ecg, int front_ref_len, int voltage_threshold);
+    static int checkRwaveFromBuffer(const QVector<short>& ecg_data, QVector<short>& tmp_more_smoothed_buffer, int front_ref_buf_len, int threshold_voltage);
+
 public slots:
     void onOpenSerialPort();
     void onCloseSerialPort();
@@ -104,7 +111,7 @@ public slots:
     void onVerifyEcg();
 
 signals:
-    void haveEcgDataInSerialPort(const QVector<short> data);
+    void haveDataToRead(const QVector<short> data);
     void updateBytes(int);
     void verifyEcgStatus(bool);
     void serialPortChanged();
@@ -127,9 +134,7 @@ private:
     QThread* m_thread;
 
     int             m_preLevel;
-    int             m_totalLevel;
     int             m_ampParam;
-    int             m_timerInterval;
     int m_currentWorkMode;
     bool m_requestECGDataReplied;
     bool m_verifyECGDataReplied;
@@ -143,5 +148,8 @@ private:
     const int m_frontRefBufLen = 3;
     unsigned int m_ecgIndex;
     unsigned int m_lastCaptureIndex;
+
+    short m_r_wave_voltage_threshold;
+    float m_shreshold_percent;
 };
 
