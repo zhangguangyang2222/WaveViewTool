@@ -33,9 +33,9 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_viewSpanNumber->setValue(ecgParam.view_span_number);
 
     m_sampleRate = new QSlider(Qt::Horizontal);
-    m_sampleRate->setMaximumWidth(100);
+    m_sampleRate->setMaximumWidth(200);
     m_sampleRate->setMinimum(1);
-    m_sampleRate->setMaximum(4);
+    m_sampleRate->setMaximum(10);
     m_sampleRate->setValue(ecgParam.sample_rate);
 
     m_saveSwitch = new QSlider(Qt::Horizontal);
@@ -45,10 +45,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveSwitch->setValue(ecgParam.save_switch);
 
     m_ecgFlowSpeedLabel = new QLabel(QString::number(ecgParam.ecg_flow_speed));
-    m_voltageRangeLabel = new QLabel(QString::number((double)ecgParam.voltage_range * 0.2f, 'f', 2) + "倍");
+    m_voltageRangeLabel = new QLabel(QString::number((double)ecgParam.voltage_range * 0.2f, 'f', 1));
     m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
     m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
-    m_sampleRateLabel = new QLabel(QString::number(ecgParam.sample_rate));
+    m_sampleRateLabel = new QLabel(QString::number(ecgParam.sample_rate, 'f', 1));
 
     m_saveParamButton = new QPushButton("保存");
     m_resetParamButton = new QPushButton("重置");
@@ -155,12 +155,12 @@ ParamWidget::ParamWidget(QWidget* parent)
     ecgFlowSpeedLayout->addWidget(m_ecgFlowSpeedLabel);
 
     QHBoxLayout* m_voltageRangeLayout = new QHBoxLayout();
-    m_voltageRangeLayout->addWidget(new QLabel("电压缩放：    "));
+    m_voltageRangeLayout->addWidget(new QLabel("纵轴比例尺：    "));
     m_voltageRangeLayout->addWidget(m_voltageRange);
     m_voltageRangeLayout->addWidget(m_voltageRangeLabel);
 
     QHBoxLayout* m_sampleRateLayout = new QHBoxLayout();
-    m_sampleRateLayout->addWidget(new QLabel("降采样率：    "));
+    m_sampleRateLayout->addWidget(new QLabel("横轴比例尺：    "));
     m_sampleRateLayout->addWidget(m_sampleRate);
     m_sampleRateLayout->addWidget(m_sampleRateLabel);
 
@@ -267,13 +267,13 @@ void ParamWidget::onSetViewSpanNumber(int value)
 
 void ParamWidget::onSetVoltageRange(int value)
 {
-    m_voltageRangeLabel->setText(QString::number((double)value*0.2f, 'f', 2) + "倍");
+    m_voltageRangeLabel->setText(QString::number((double)value*0.2f, 'f', 1));
     emit voltageRangeChanged(value);
 }
 
 void ParamWidget::onSetSampleRate(int value)
 {
-    m_sampleRateLabel->setText(QString::number(value));
+    m_sampleRateLabel->setText(QString::number(value, 'f', 1));
     emit sampleRateChanged(value);
 }
 

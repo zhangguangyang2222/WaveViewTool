@@ -239,26 +239,26 @@ void EcgPaintWidget::updateGrid()
 
     int tickLength = 10;
     double y, voltage;
-    for (y = centerY - voltageGridSpacing, voltage = m_voltageMvPerGridY; y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY)
+    for (y = centerY - voltageGridSpacing, voltage = m_voltageMvPerGridY / (0.2f * m_voltageRangeValue); y > 0; y -= voltageGridSpacing, voltage += m_voltageMvPerGridY / (0.2f * m_voltageRangeValue))
     {
         painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
-        painter.drawText(tickLength + 5, static_cast<int>(y - 2), "+" + QString::number(voltage, 'f', 1));
+        painter.drawText(tickLength + 5, static_cast<int>(y - 2), "+" + QString::number(voltage, 'f', 2));
     }
 
     painter.drawLine(0, 1, tickLength, 1);
-    painter.drawText(tickLength + 5, 10, "+" + QString::number(voltage, 'f', 1));
+    painter.drawText(tickLength + 5, 10, "+" + QString::number(voltage, 'f', 2));
 
     painter.drawLine(0, static_cast<int>(centerY), tickLength, static_cast<int>(centerY));
     painter.drawText(tickLength + 5, static_cast<int>(centerY - 2), QString::number(0));
 
-    for (y = centerY + voltageGridSpacing, voltage = -m_voltageMvPerGridY; y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY)
+    for (y = centerY + voltageGridSpacing, voltage = -m_voltageMvPerGridY / (0.2f * m_voltageRangeValue); y < height; y += voltageGridSpacing, voltage -= m_voltageMvPerGridY / (0.2f * m_voltageRangeValue))
     {
         painter.drawLine(0, static_cast<int>(y), tickLength, static_cast<int>(y));
-        painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage, 'f', 1));
+        painter.drawText(tickLength + 5, static_cast<int>(y - 2), QString::number(voltage, 'f', 2));
     }
 
     painter.drawLine(0, height - 1, tickLength, height - 2);
-    painter.drawText(tickLength + 5, static_cast<int>(height - 1), QString::number(voltage, 'f', 1));
+    painter.drawText(tickLength + 5, static_cast<int>(height - 1), QString::number(voltage, 'f', 2));
 
     /**************************绘制下标签****************************/
     painter.setFont(m_paintFont);
@@ -288,7 +288,7 @@ void EcgPaintWidget::updateGrid()
     // 绘制数值文本
     painter.setPen(bottomValueTextPen);
     painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ampParam));
-    painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY));
+    painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY  / (0.2f * m_voltageRangeValue), 'f', 2));
     painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs / 1000.0f, 'f', 1));
 
     // 绘制单位文本
