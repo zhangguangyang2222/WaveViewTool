@@ -160,7 +160,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_voltageRangeLayout->addWidget(m_voltageRangeLabel);
 
     QHBoxLayout* m_sampleRateLayout = new QHBoxLayout();
-    m_sampleRateLayout->addWidget(new QLabel("软采样率：    "));
+    m_sampleRateLayout->addWidget(new QLabel("降采样率：    "));
     m_sampleRateLayout->addWidget(m_sampleRate);
     m_sampleRateLayout->addWidget(m_sampleRateLabel);
 

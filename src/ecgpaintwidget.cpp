@@ -340,7 +340,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         {
             return;
         }
-        m_ecgPointIndex++;
+        m_ecgPointIndex += m_sampleRateValue;
         short ecgData = m_ecgData[i];
 
         char max2Bit = ecgData >> 14;
@@ -349,7 +349,17 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
             ecgData <<= 2;
             ecgData >>= 2;
         }
-
+        else
+        {
+            for (int j = i + 1; j < i + m_sampleRateValue && j < m_ecgData.size(); j++)
+            {
+                if (1 == m_ecgData[j] >> 14)
+                {
+                    max2Bit = 1;
+                    break;
+                }
+            }
+        }
         double voltage = ecgData / 1000.0f;
         int y1 = m_lastDrawnY;
         int y2 = static_cast<int>(centerY - (voltage * m_voltageRangeValue * 0.2) * m_scaleFactor);
