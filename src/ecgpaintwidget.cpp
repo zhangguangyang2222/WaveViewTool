@@ -246,7 +246,7 @@ void EcgPaintWidget::updateGrid()
     }
 
     painter.drawLine(0, 1, tickLength, 1);
-    painter.drawText(tickLength + 5, 10, "+" + QString::number(voltage, 'f', 2));
+    painter.drawText(tickLength + 5, 10, "+" + QString::number(centerY / (voltageGridSpacing / (m_voltageMvPerGridY / (0.2f * m_voltageRangeValue))), 'f', 2));
 
     painter.drawLine(0, static_cast<int>(centerY), tickLength, static_cast<int>(centerY));
     painter.drawText(tickLength + 5, static_cast<int>(centerY - 2), QString::number(0));
@@ -258,7 +258,7 @@ void EcgPaintWidget::updateGrid()
     }
 
     painter.drawLine(0, height - 1, tickLength, height - 2);
-    painter.drawText(tickLength + 5, static_cast<int>(height - 1), QString::number(voltage, 'f', 2));
+    painter.drawText(tickLength + 5, static_cast<int>(height - 1), QString::number(centerY / (voltageGridSpacing / (-m_voltageMvPerGridY / (0.2f * m_voltageRangeValue))), 'f', 2));
 
     /**************************绘制下标签****************************/
     painter.setFont(m_paintFont);
