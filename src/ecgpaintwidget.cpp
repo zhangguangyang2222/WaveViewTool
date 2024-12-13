@@ -192,7 +192,7 @@ void EcgPaintWidget::updateGrid()
     double centerY = m_baseLinePosition;
 
     QPen gridPen(QColor(128, 128, 128), 0.5);
-    QPen baselinePen(QColor(255, 255, 0), 2);
+    QPen tickPen(QColor(255, 255, 0), 2);
 
     int timeGridSpacing = static_cast<int>(m_timeMsPerGridX * (width * 1.0 / m_viewSpanNumberValue));
     int x;
@@ -200,17 +200,22 @@ void EcgPaintWidget::updateGrid()
     {
         painter.setPen(gridPen);
         painter.drawLine(x, 0, x, height);
-        painter.setPen(baselinePen);
-        painter.drawText(x + 2, centerY + 12, QString::number(x * m_intervalTimeMs / 1000.0f, 'f', 1));
+        if (!(x % 100))
+        {
+            painter.setPen(tickPen);
+            painter.drawLine(x, centerY, x, centerY - 4);
+            painter.drawText(x + 2, centerY + 12, QString::number(x * m_intervalTimeMs));
+        }
     }
 
-    if (QString::number((x - timeGridSpacing) * m_intervalTimeMs / 1000.0f, 'f', 1) != \
-        QString::number(width * m_intervalTimeMs / 1000.0f, 'f', 1))
+    if (QString::number((x - timeGridSpacing) * m_intervalTimeMs) != \
+        QString::number(width * m_intervalTimeMs))
     {
         painter.setPen(gridPen);
         painter.drawLine(width - 1, 0, width - 1, height);
-        painter.setPen(baselinePen);
-        painter.drawText(width - 20, centerY + 12, QString::number(width * m_intervalTimeMs / 1000.0f, 'f', 1));
+        painter.setPen(tickPen);
+        painter.drawLine(width - 1, centerY, width - 1, centerY - 4);
+        painter.drawText(width - 20, centerY + 12, QString::number(width * m_intervalTimeMs));
     }
 
     painter.setPen(gridPen);
@@ -289,13 +294,13 @@ void EcgPaintWidget::updateGrid()
     painter.setPen(bottomValueTextPen);
     painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ampParam));
     painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY  / (0.2f * m_voltageRangeValue), 'f', 2));
-    painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs / 1000.0f, 'f', 1));
+    painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs));
 
     // 绘制单位文本
     painter.setPen(bottomLabelTextPen);
     painter.drawText(baseX + bottomUnitOffsetX[0], bottomBaseY, " 档");
     painter.drawText(baseX + bottomUnitOffsetX[1], bottomBaseY, " mV");
-    painter.drawText(baseX + bottomUnitOffsetX[2], bottomBaseY, " s");
+    painter.drawText(baseX + bottomUnitOffsetX[2], bottomBaseY, " ms");
     /**************************绘制下标签****************************/
 
     m_waveformBuffer = QPixmap(this->size());
