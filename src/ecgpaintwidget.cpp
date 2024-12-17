@@ -184,6 +184,7 @@ void EcgPaintWidget::onUpdateDrawnBytes(int num)
 void EcgPaintWidget::onSetEcgAmpParam(int mixEcgData)
 {
     m_ampParam = (mixEcgData >> 16) & 0xffff;
+    updateGrid();
 }
 
 void EcgPaintWidget::updateGrid()
@@ -197,22 +198,21 @@ void EcgPaintWidget::updateGrid()
     int height = this->height();
 
     m_scaleFactor = height * 1.0f / (m_maxVoltage - m_minVoltage);
-    double centerY = height / 2;
 
     QPen gridPen(QColor(128, 128, 128), 0.5);
     QPen timeTickPen(QColor(255, 255, 0), 2);
 
     int timeGridSpacing = static_cast<int>(m_timeMsPerGridX * (width * 1.0 / m_viewSpanNumberValue));
     int x;
-    for (x = 0; x < width; x += timeGridSpacing)
+    for (x = timeGridSpacing; x < width; x += timeGridSpacing)
     {
         painter.setPen(gridPen);
         painter.drawLine(x, 0, x, height);
-        if (!(x % 100))
+        if (!(x % m_timeMsPerGridX))
         {
             painter.setPen(timeTickPen);
-            painter.drawLine(x, centerY, x, centerY - 4);
-            painter.drawText(x + 2, centerY + 12, QString::number(x * m_intervalTimeMs));
+            painter.drawLine(x, height, x, height - 4);
+            painter.drawText(x + 4, height - 4, QString::number(x * m_intervalTimeMs));
         }
     }
 
@@ -222,8 +222,8 @@ void EcgPaintWidget::updateGrid()
         painter.setPen(gridPen);
         painter.drawLine(width - 1, 0, width - 1, height);
         painter.setPen(timeTickPen);
-        painter.drawLine(width - 1, centerY, width - 1, centerY - 4);
-        painter.drawText(width - 26, centerY + 12, QString::number(width * m_intervalTimeMs));
+        painter.drawLine(width - 1, height, width - 1, height - 4);
+        painter.drawText(width - 26, height - 4, QString::number(width * m_intervalTimeMs));
     }
 
     painter.setPen(gridPen);
@@ -248,42 +248,41 @@ void EcgPaintWidget::updateGrid()
     }
 
     painter.drawLine(0, 1, tickLength, 1);
-    painter.drawText(2, 10, QString::number(centerY / (voltageGridSpacing / (m_voltageMvPerGridY)), 'f', 2));
+    painter.drawText(2, 10, QString::number(height / (voltageGridSpacing / m_voltageMvPerGridY) + m_minVoltage, 'f', 2));
 
     /**************************绘制下标签****************************/
     painter.setFont(m_paintFont);
-    // 定义文本位置和偏移量，方便调整和理解
-    int baseX = width * 0.8;     // 基准X坐标
-    int bottomBaseY = height - 10;     // 基准Y坐标
-    int topBaseY = 15;     // 基准Y坐标
+
+    int baseX = width * 0.8;
+    int bottomBaseY = 14;
 
     QColor bottomLabelColor(255, 255, 255);
     QColor bottomValueColor(0, 255, 0);
     QPen bottomLabelTextPen(bottomLabelColor);
     QPen bottomValueTextPen(bottomValueColor);
 
-    //*********************档位 伏值 时间 
-    int bottomLabelOffsetX[] = { -40, 100, 240 };  // 标签的X偏移量
-    int bottomValueOffsetX[] = { 0,   140, 280 };    // 数值的X偏移量
-    int bottomUnitOffsetX[] = { 10,  170, 305 };    // 单位的X偏移量
+    int bottomLabelOffsetX[] = { m_bottomLabelOffsetX + 3 * m_labelIntervalPixel + 10,  m_bottomLabelOffsetX + 6 * m_labelIntervalPixel - 10,  m_bottomLabelOffsetX + 9 * m_labelIntervalPixel - 6 };
+    int bottomValueOffsetX[] = { m_bottomLabelOffsetX + 4 * m_labelIntervalPixel + 20,  m_bottomLabelOffsetX + 7 * m_labelIntervalPixel - 6,  m_bottomLabelOffsetX + 10 * m_labelIntervalPixel + 10 };
+    int bottomUnitOffsetX[] = { m_bottomLabelOffsetX + 5 * m_labelIntervalPixel,   m_bottomLabelOffsetX + 8 * m_labelIntervalPixel - 16,  m_bottomLabelOffsetX + 11 * m_labelIntervalPixel + 6 };
 
-    painter.fillRect(baseX + bottomLabelOffsetX[0], bottomBaseY - 15, 600, 20, Qt::darkGray);
-
+    painter.fillRect(baseX + bottomLabelOffsetX[0], bottomBaseY - 15, 55, 20, Qt::black);
+    painter.fillRect(baseX + bottomLabelOffsetX[1], bottomBaseY - 15, 80, 20, Qt::black);
+    painter.fillRect(baseX + bottomLabelOffsetX[2], bottomBaseY - 15, 90, 20, Qt::black);
     // 绘制标签文本
     painter.setPen(bottomLabelTextPen);
-    painter.drawText(baseX + bottomLabelOffsetX[0], bottomBaseY, "放大: ");
-    painter.drawText(baseX + bottomLabelOffsetX[1], bottomBaseY, "电压: ");
-    painter.drawText(baseX + bottomLabelOffsetX[2], bottomBaseY, "时间: ");
+    painter.drawText(baseX + bottomLabelOffsetX[0], bottomBaseY, "增益:");
+    painter.drawText(baseX + bottomLabelOffsetX[1], bottomBaseY, "电压:");
+    painter.drawText(baseX + bottomLabelOffsetX[2], bottomBaseY, "时间:");
 
     // 绘制数值文本
     painter.setPen(bottomValueTextPen);
     painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ampParam));
-    painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY, 'f', 2));
+    painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY, 'f', 1));
     painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs));
 
     // 绘制单位文本
     painter.setPen(bottomLabelTextPen);
-    painter.drawText(baseX + bottomUnitOffsetX[0], bottomBaseY, " 档");
+    painter.drawText(baseX + bottomUnitOffsetX[0], bottomBaseY, "");
     painter.drawText(baseX + bottomUnitOffsetX[1], bottomBaseY, " mV");
     painter.drawText(baseX + bottomUnitOffsetX[2], bottomBaseY, " ms");
     /**************************绘制下标签****************************/
@@ -319,8 +318,6 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     int width = this->width();
     int height = this->height();
 
-    double centerY = height;
-
     int x1 = m_lastDrawnX;
     int x2 = (m_lastDrawnX + 1) % width;
 
@@ -352,7 +349,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
         double voltage = ecgData / 1000.0f;
         int y1 = m_lastDrawnY;
-        int y2 = static_cast<int>(centerY - ((voltage - m_minVoltage) * m_voltageRangeValue * 0.2) * m_scaleFactor);
+        int y2 = static_cast<int>(height - ((voltage - m_minVoltage) * m_voltageRangeValue * 0.2) * m_scaleFactor);
 
         waveformPainter.setCompositionMode(QPainter::CompositionMode_Source);
         waveformPainter.fillRect(x2, 0, 40, height, Qt::transparent); // 清除当前位置
@@ -388,26 +385,20 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
     /**************************绘制上标签****************************/
     painter.setFont(m_paintFont);
     int baseX = width * 0.8;
-    int topBaseY = 15;
+    int bottomBaseY = 14;
 
-    QColor topLabelColor(255, 255, 255);
-    QColor topValueColor(243, 197, 12);
-    QPen topLabelTextPen(topLabelColor);
-    QPen topValueTextPen(topValueColor);
+    QColor hrLabelColor(255, 255, 255);
+    QColor hrValueColor(0, 255, 0);
+    QPen hrLabelTextPen(hrLabelColor);
+    QPen hrValueTextPen(hrValueColor);
 
-    int topLabelOffsetX[] = { -40, 100, 240 };
-    int topValueOffsetX[] = { -6, 140, 290 };
-    int topUnitOffsetX[] = { 10, 190, 325 };
+    painter.fillRect(baseX + m_bottomLabelOffsetX + m_labelIntervalPixel - 4, bottomBaseY - 15, 55, 20, Qt::black);
+    // 绘制标签文本
+    painter.setPen(hrLabelTextPen);
+    painter.drawText(baseX + m_bottomLabelOffsetX + m_labelIntervalPixel, bottomBaseY, "心率:");
 
-    painter.fillRect(baseX + topLabelOffsetX[0], topBaseY - 15, 600, 20, Qt::darkGray);
-    painter.setPen(topLabelTextPen);
-    painter.drawText(baseX + topLabelOffsetX[0], topBaseY, "心率: ");
-    painter.drawText(baseX + topLabelOffsetX[1], topBaseY, "数量: ");
-    painter.drawText(baseX + topLabelOffsetX[2], topBaseY, "当前值: ");
-
-    painter.setPen(topValueTextPen);
-    painter.drawText(baseX + topValueOffsetX[0], topBaseY, QString::number(m_heartRate));
-    painter.drawText(baseX + topValueOffsetX[1], topBaseY, QString::number(m_drawnNumber));
-    painter.drawText(baseX + topValueOffsetX[2], topBaseY, QString::number(m_ecgData.last() / 1000.0f, 'f', 1));
+    // 绘制数值文本
+    painter.setPen(hrValueTextPen);
+    painter.drawText(baseX + m_bottomLabelOffsetX + m_labelIntervalPixel + m_labelIntervalPixel + 10, bottomBaseY, QString::number(m_heartRate));
     /**************************绘制上标签****************************/
 }

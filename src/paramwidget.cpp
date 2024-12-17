@@ -341,10 +341,7 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/ecg_max_voltage", m_ecgMaxVoltage->currentText());
     settings.setValue("EcgParam/ecg_time_per_grid", m_ecgTimePerGrid->currentText());
 
-    int ecgMixData = 0;
-    ecgMixData |= (m_ecgAmpParamComboBox->currentText().toUShort() << 16);
-    ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toUShort());
-    emit setEcgDeviceParam(ecgMixData);
+    onSetEcgDeviceParam();
 
     if (!m_message)
     {

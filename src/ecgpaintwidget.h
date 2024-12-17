@@ -84,5 +84,7 @@ private:
     int m_heartRate;
     int m_ecgPointIndex;
     int m_lastEcgPointIndex;
+    int m_bottomLabelOffsetX = 0;
+    int m_labelIntervalPixel = 30;
 };
 
