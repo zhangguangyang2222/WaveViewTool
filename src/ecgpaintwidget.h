@@ -26,6 +26,7 @@ public slots:
     void onFlowSpeedChanged(int);
     void onSampleRateChanged(int);
     void onSetVoltageMvPerGridY(const QString&);
+    void onSetMinVoltage(const QString&);
     void onSetMaxVoltage(const QString&);
     void onSetTimeMsPerGridX(const QString&);
     void onPauseDrawn();
@@ -60,6 +61,7 @@ private:
     int m_sampleRateValue;
 
     double m_voltageMvPerGridY;
+    double m_minVoltage;
     double m_maxVoltage;
     int m_timeMsPerGridX;
     int m_intervalTimeMs = 1;

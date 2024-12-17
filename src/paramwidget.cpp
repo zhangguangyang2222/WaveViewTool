@@ -97,14 +97,26 @@ ParamWidget::ParamWidget(QWidget* parent)
     }
     m_ecgVoltagePerGrid->setFixedWidth(comboxWidth);
 
-    m_ecgMaxVoltage = new QComboBox();
-    for (i = 1; i < 26; i++)
+    m_ecgMinVoltage = new QComboBox();
+    for (i = -8; i < 9; i++)
     {
-        m_ecgMaxVoltage->addItem(QString::number(i * 0.4, 'f', 1));
+        m_ecgMinVoltage->addItem(QString::number(i * 0.5, 'f', 1));
+    }
+
+    double ecg_min_voltage = ecgParam.ecg_min_voltage;
+
+    m_ecgMinVoltage->setCurrentText(QString::number(ecg_min_voltage, 'f', 1));
+
+    m_ecgMinVoltage->setFixedWidth(comboxWidth);
+
+    m_ecgMaxVoltage = new QComboBox();
+    for (i = 0; i < 21; i++)
+    {
+        m_ecgMaxVoltage->addItem(QString::number(i * 0.5, 'f', 1));
     }
 
     double ecg_max_voltage = ecgParam.ecg_max_voltage;
-    if (ecg_max_voltage >= 0.4)
+    if (ecg_max_voltage > 0.4)
     {
         m_ecgMaxVoltage->setCurrentText(QString::number(ecg_max_voltage, 'f', 1));
     }
@@ -137,6 +149,10 @@ ParamWidget::ParamWidget(QWidget* parent)
     QHBoxLayout* ecgTimePerGridLayout = new QHBoxLayout();
     ecgTimePerGridLayout->addWidget(new QLabel("单位时间(ms)："));
     ecgTimePerGridLayout->addWidget(m_ecgTimePerGrid);
+
+    QHBoxLayout* ecgMinVoltageLayout = new QHBoxLayout();
+    ecgMinVoltageLayout->addWidget(new QLabel("最小电压(mV)："));
+    ecgMinVoltageLayout->addWidget(m_ecgMinVoltage);
 
     QHBoxLayout* ecgMaxVoltageLayout = new QHBoxLayout();
     ecgMaxVoltageLayout->addWidget(new QLabel("最大电压(mV)："));
@@ -184,12 +200,13 @@ ParamWidget::ParamWidget(QWidget* parent)
     vlayout->addLayout(ecgAmpParamLayout);
     vlayout->addLayout(ecgVoltagePerGridLayout);
     vlayout->addLayout(ecgTimePerGridLayout);
+    vlayout->addLayout(ecgMinVoltageLayout);
     vlayout->addLayout(ecgMaxVoltageLayout);
     vlayout->addSpacing(20);
     vlayout->addLayout(m_saveParamLayout);
     vlayout->addSpacing(10);
     this->setLayout(vlayout);
-
+     
     connect(m_ecgFlowSpeed, &QSlider::valueChanged, this, &ParamWidget::onSetFlowSpeed);
     connect(m_viewSpanNumber, &QSlider::valueChanged, this, &ParamWidget::onSetViewSpanNumber);
     connect(m_sampleRate, &QSlider::valueChanged, this, &ParamWidget::onSetSampleRate);
@@ -198,25 +215,115 @@ ParamWidget::ParamWidget(QWidget* parent)
     connect(m_saveParamButton, &QPushButton::clicked, this, &ParamWidget::onWriteParamToFile);
     connect(m_resetParamButton, &QPushButton::clicked, this, &ParamWidget::onResetParam);
     connect(m_ecgVoltagePerGrid, &QComboBox::currentTextChanged, this, &ParamWidget::ecgVoltagePerGrid);
-    connect(m_ecgMaxVoltage, &QComboBox::currentTextChanged, this, &ParamWidget::ecgMaxVoltage);
+    connect(m_ecgMaxVoltage, &QComboBox::currentTextChanged, this, &ParamWidget::onCheckMaxMinVoltage);
+    connect(m_ecgMinVoltage, &QComboBox::currentTextChanged, this, &ParamWidget::onCheckMaxMinVoltage);
     connect(m_ecgTimePerGrid, &QComboBox::currentTextChanged, this, &ParamWidget::ecgTimePerGrid);
     
     setStyleSheet("QComboBox{min-width: 80px;}");
 }
 
+void ParamWidget::onCheckMaxMinVoltage(const QString& value)
+{
+    QComboBox* widget = qobject_cast<QComboBox*>(sender());
+    float voltage = value.toFloat();
+    if (widget == m_ecgMaxVoltage)
+    {
+        //设置的最大电压
+        if (voltage <= m_ecgMinVoltage->currentText().toFloat())
+        {
+            m_ecgMaxVoltage->setCurrentText(QString::number(ParamWidget::getEcgParam().ecg_max_voltage, 'f', 1));
+            m_ecgMinVoltage->setCurrentText(QString::number(ParamWidget::getEcgParam().ecg_min_voltage, 'f', 1));
+        }
+        else
+        {
+            emit ecgMaxVoltage(value);
+        }
+    }
+    else
+    {
+        //设置的最小电压
+        if (voltage >= m_ecgMaxVoltage->currentText().toFloat())
+        {
+            m_ecgMaxVoltage->setCurrentText(QString::number(ParamWidget::getEcgParam().ecg_max_voltage, 'f', 1));
+            m_ecgMinVoltage->setCurrentText(QString::number(ParamWidget::getEcgParam().ecg_min_voltage, 'f', 1));
+        }
+        else
+        {
+            emit ecgMinVoltage(value);
+        }
+    }
+}
+
+void ParamWidget::onSetEcgDeviceParam()
+{
+    int ecgMixData = 0;
+    ecgMixData |= (m_ecgAmpParamComboBox->currentText().toUShort() << 16);
+    ecgMixData |= (m_ecgSampleLevelComboBox->currentText().toUShort());
+    emit setEcgDeviceParam(ecgMixData);
+}
+
 void ParamWidget::onResetParam()
 {
-    m_ecgFlowSpeed->setValue(99);
-    m_voltageRange->setValue(5);
-    m_saveSwitch->setValue(0);
-    m_viewSpanNumber->setValue(1800);
-    m_sampleRate->setValue(1);
+    if (99 != m_ecgFlowSpeed->value())
+    {
+        m_ecgFlowSpeed->setValue(99);
+        onSetFlowSpeed(99);
+    }
+    
+    if (5 != m_voltageRange->value())
+    {
+        m_voltageRange->setValue(5);
+        onSetVoltageRange(5);
+    }
+    
+    if (0 != m_saveSwitch->value())
+    {
+        m_saveSwitch->setValue(0);
+        onSetSaveStatus(0);
+    }
+    
+    if (1800 != m_viewSpanNumber->value())
+    {
+        m_viewSpanNumber->setValue(1800);
+        onSetViewSpanNumber(1800);
+    }
+    
+    if (1 != m_sampleRate->value())
+    {
+        m_sampleRate->setValue(1);
+        onSetSampleRate(1);
+    }
 
-    m_ecgSampleLevelComboBox->setCurrentText("8");
-    m_ecgAmpParamComboBox->setCurrentText("1");
-    m_ecgVoltagePerGrid->setCurrentText("0.4");
-    m_ecgTimePerGrid->setCurrentText("200");
-    m_ecgMaxVoltage->setCurrentText("2.0");
+    if ("8" != m_ecgSampleLevelComboBox->currentText() || "1" != m_ecgAmpParamComboBox->currentText())
+    {
+        m_ecgSampleLevelComboBox->setCurrentText("8");
+        m_ecgAmpParamComboBox->setCurrentText("1");
+        onSetEcgDeviceParam();
+    }
+
+    if ("1.0" != m_ecgVoltagePerGrid->currentText())
+    {
+        m_ecgVoltagePerGrid->setCurrentText("1.0");
+        emit ecgVoltagePerGrid(m_ecgVoltagePerGrid->currentText());
+    }
+
+    if ("0.4" != m_ecgTimePerGrid->currentText())
+    {
+        m_ecgTimePerGrid->setCurrentText("0.4");
+        emit ecgTimePerGrid(m_ecgTimePerGrid->currentText());
+    }
+
+    if ("4.0" != m_ecgMaxVoltage->currentText())
+    {
+        m_ecgMaxVoltage->setCurrentText("4.0");
+        emit ecgMaxVoltage(m_ecgMaxVoltage->currentText());
+    }
+
+    if ("-2.0" != m_ecgMinVoltage->currentText())
+    {
+        m_ecgMinVoltage->setCurrentText("-2.0");
+        emit ecgMinVoltage(m_ecgMinVoltage->currentText());
+    }
 }
 
 void ParamWidget::onWriteParamToFile()
@@ -230,6 +337,7 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/ecg_sample_level", m_ecgSampleLevelComboBox->currentText());
     settings.setValue("EcgParam/ecg_amp_param", m_ecgAmpParamComboBox->currentText());
     settings.setValue("EcgParam/ecg_voltage_per_grid", m_ecgVoltagePerGrid->currentText());
+    settings.setValue("EcgParam/ecg_min_voltage", m_ecgMinVoltage->currentText());
     settings.setValue("EcgParam/ecg_max_voltage", m_ecgMaxVoltage->currentText());
     settings.setValue("EcgParam/ecg_time_per_grid", m_ecgTimePerGrid->currentText());
 
@@ -298,6 +406,7 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_device_timer_interval = settings.value("EcgParam/ecg_device_timer_interval").toString().toInt();
     s_ecgParam.ecg_amp_param = settings.value("EcgParam/ecg_amp_param").toString().toInt();
     s_ecgParam.ecg_voltage_per_grid = settings.value("EcgParam/ecg_voltage_per_grid").toString().toDouble();
+    s_ecgParam.ecg_min_voltage = settings.value("EcgParam/ecg_min_voltage").toString().toDouble();
     s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toDouble();
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
 

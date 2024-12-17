@@ -26,6 +26,7 @@ struct EcgParam
     int ecg_device_timer_interval;
     int ecg_amp_param;
     double ecg_voltage_per_grid;
+    double ecg_min_voltage;
     double ecg_max_voltage;
     int ecg_time_per_grid;
 };
@@ -48,6 +49,7 @@ signals:
     void sampleRateChanged(int);
     void setEcgDeviceParam(int level);
     void ecgVoltagePerGrid(const QString&);
+    void ecgMinVoltage(const QString&);
     void ecgMaxVoltage(const QString&);
     void ecgTimePerGrid(const QString&);
     void ecgAmpParam(const QString&);
@@ -60,6 +62,8 @@ private slots:
     void onSetSaveStatus(int);
     void onSetSampleRate(int);
     void onResetParam();
+    void onCheckMaxMinVoltage(const QString& value);
+    void onSetEcgDeviceParam();
 
 private:
     QLabel* m_ecgFlowSpeedLabel;
@@ -79,6 +83,7 @@ private:
     QComboBox* m_ecgSampleLevelComboBox;
     QComboBox* m_ecgAmpParamComboBox;
     QComboBox* m_ecgVoltagePerGrid;
+    QComboBox* m_ecgMinVoltage;
     QComboBox* m_ecgMaxVoltage;
     QComboBox* m_ecgTimePerGrid;
 
