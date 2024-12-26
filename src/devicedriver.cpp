@@ -30,7 +30,7 @@ DeviceDriver::DeviceDriver()
 
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_saveStatus = ecgParam.save_switch;
-    m_ampParam = ecgParam.ecg_amp_param;
+    m_ecgAmp = ecgParam.ecg_amp_param;
 
     m_serialPort = new QSerialPort();
     connect(m_serialPort, &QSerialPort::readyRead, this, &DeviceDriver::readData);
@@ -184,9 +184,9 @@ void DeviceDriver::onVerifyEcg()
 
 void DeviceDriver::onSetEcgParam(int mixEcgData)
 {
-    m_ampParam = (mixEcgData >> 16) & 0xffff;
+    m_ecgAmp = (mixEcgData >> 16) & 0xffff;
     m_preLevel = mixEcgData & 0xffff;
-    qInfo("startEcg enter, m_ampParam:%d m_preLevel:%d\n", m_ampParam, m_preLevel);
+    qInfo("startEcg enter, m_ecgAmp:%d m_preLevel:%d\n", m_ecgAmp, m_preLevel);
     onOpenSerialPort();
     sendEcgLevel();
 }
@@ -198,7 +198,7 @@ void DeviceDriver::sendEcgLevel()
     int writeBytesCount = 0;
 
     setLevelCmd[4] = m_preLevel;
-    setLevelCmd[5] = m_ampParam;
+    setLevelCmd[5] = m_ecgAmp;
     setLevelCmd[6] = setLevelCmd[0] + setLevelCmd[1] + setLevelCmd[2] + setLevelCmd[3] + setLevelCmd[4] + setLevelCmd[5];
 
     QByteArray qba(reinterpret_cast<const char*>(setLevelCmd), sizeof(setLevelCmd));
@@ -287,7 +287,7 @@ void DeviceDriver::readData()
                         m_realtimeVerifyRefBuffer.append(value);
                     }
 
-                    emit haveDataToRead(m_ecgData);
+                    emit haveEcgDataToRead(m_ecgData);
                     emit updateBytes(m_ecgData.size());
                     m_ecgData.clear();
                 }
@@ -370,7 +370,7 @@ void DeviceDriver::readData()
                             m_ecgData[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
                         }
 
-                        emit haveDataToRead(m_ecgData);
+                        emit haveEcgDataToRead(m_ecgData);
                         emit updateBytes(m_ecgData.size());
 
                         if (m_saveStatus)

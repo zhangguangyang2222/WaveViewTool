@@ -11,7 +11,6 @@
 #define INI_CONFIG_FILENAME "./resource/config/clientcpp.ini"
 #define VOLTAGE_THRESHOLD 400
 #define SMOOTH_ALG
-#define ECG_LOG_FILE "./resource/ecglog.txt"
 #define ECG_SAMPLE_TOTAL_LEVEL 10
 #define ECG_AMP_TOTAL_LEVEL 8
 

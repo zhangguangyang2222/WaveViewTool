@@ -10,6 +10,7 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     setAcceptDrops(true);
     m_heartRate = 0;
     m_ecgPointIndex = m_lastEcgPointIndex = 0;
+    m_localEcgFileCount = 0;
     m_localFileDriver = NULL;
     m_paintFont = font();
     m_paintFont.setPointSize(10);
@@ -25,12 +26,18 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_minVoltage = ecgParam.ecg_min_voltage;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
-    m_ampParam = ecgParam.ecg_amp_param;
+    m_ecgAmp = ecgParam.ecg_amp_param;
     setFixedWidth(m_viewSpanNumberValue);
 }
 
 EcgPaintWidget::~EcgPaintWidget()
 {
+    if (m_localFileDriver)
+    {
+        delete m_localFileDriver;
+        m_localFileDriver = NULL;
+        m_localEcgFileCount = 0;
+    }
 }
 
 void EcgPaintWidget::onSetViewSpan(int value)
@@ -66,6 +73,7 @@ void EcgPaintWidget::onSampleRateChanged(int value)
 
 void EcgPaintWidget::onResetPaint()
 {
+    m_lastDrawnX = m_lastDrawnY = 0;
     m_ecgPointIndex = 0;
     m_drawnNumber = 0;
     m_currentPaintIndex = 0;
@@ -107,7 +115,7 @@ void EcgPaintWidget::dragEnterEvent(QDragEnterEvent* event)
         QList<QUrl> urlList = event->mimeData()->urls();
         QString fileName = urlList.at(0).toLocalFile();
         QString fileNameWithoutPath = QFileInfo(fileName).fileName();
-        if (fileNameWithoutPath.startsWith("ecg_data") && fileNameWithoutPath.endsWith(".txt"))
+        if (fileNameWithoutPath.startsWith("ecg_data") && (fileNameWithoutPath.endsWith(".txt") || fileNameWithoutPath.endsWith(".ecg")))
         {
             event->acceptProposedAction();
         }
@@ -121,17 +129,18 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     qInfo() << "加载文件：" << fileName;
 
     m_ecgData.clear();
-    QVector<short> m_ecgData;
     updateGrid();
 
     onResetPaint();
+    m_localEcgFileCount++;
     m_localFileDriver = LocalFileDriver::getInstance(fileName);
-    // 断开已有的信号连接，避免重复连接
-    disconnect(m_localFileDriver, &LocalFileDriver::haveDataToRead, this, &EcgPaintWidget::onProcessEcgData);
-    disconnect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
-    // 重新连接信号和槽
-    connect(m_localFileDriver, &LocalFileDriver::haveDataToRead, this, &EcgPaintWidget::onProcessEcgData);
-    connect(m_localFileDriver, &LocalFileDriver::updateBytes, this, &EcgPaintWidget::onUpdateDrawnBytes);
+
+    if (1 == m_localEcgFileCount)
+    {
+        connect(m_localFileDriver, &LocalFileDriver::reload, this, &EcgPaintWidget::onResetPaint);
+        connect(m_localFileDriver, &LocalFileDriver::haveEcgDataToRead, this, &EcgPaintWidget::onProcessEcgData);
+        connect(this, &EcgPaintWidget::ecgLevelChanged, m_localFileDriver, &LocalFileDriver::onSetEcgLevel);
+    }
 }
 
 void EcgPaintWidget::mousePressEvent(QMouseEvent* event)
@@ -183,8 +192,10 @@ void EcgPaintWidget::onUpdateDrawnBytes(int num)
 
 void EcgPaintWidget::onSetEcgAmpParam(int mixEcgData)
 {
-    m_ampParam = (mixEcgData >> 16) & 0xffff;
+    m_ecgAmp = (mixEcgData >> 16) & 0xffff;
+    m_ecgLevel = mixEcgData & 0xffff;
     updateGrid();
+    emit ecgLevelChanged(m_ecgLevel);
 }
 
 void EcgPaintWidget::updateGrid()
@@ -276,7 +287,7 @@ void EcgPaintWidget::updateGrid()
 
     // 绘制数值文本
     painter.setPen(bottomValueTextPen);
-    painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ampParam));
+    painter.drawText(baseX + bottomValueOffsetX[0], bottomBaseY, QString::number(m_ecgAmp));
     painter.drawText(baseX + bottomValueOffsetX[1], bottomBaseY, QString::number(m_voltageMvPerGridY, 'f', 1));
     painter.drawText(baseX + bottomValueOffsetX[2], bottomBaseY, QString::number(m_timeMsPerGridX * m_intervalTimeMs));
 

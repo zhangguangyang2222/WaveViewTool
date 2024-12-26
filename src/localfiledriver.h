@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QApplication>
 #include <QThread>
+#include <QMutex>
 
 //#define REMOVE_RED_POINT
 
@@ -17,16 +18,19 @@ public:
     
 public slots:
     void sendEcgDataSegment();
+    void onSetEcgLevel(ushort level);
 
 signals:
-    void haveDataToRead(const QVector<short> data);
+    void haveEcgDataToRead(const QVector<short> data);
     void updateBytes(int);
+    void reload();
 
 private:
     explicit LocalFileDriver(const QString& filePath);
     void calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgData, short& maxVoltage, short& minVoltage);
     LocalFileDriver(const LocalFileDriver&) = delete;
     LocalFileDriver& operator=(const LocalFileDriver&) = delete;
+    void reloadFile(const QString& filePath);
 
     QString m_filePath;
     QThread* m_thread;
@@ -37,10 +41,11 @@ private:
     QVector<short> m_realtimeVerifyRefBuffer;
     QVector<short> m_tmpMoreSmoothedBuffer;
     const int m_frontRefBufLen = 1;
-    qint64 m_lastCaptureTimestamp;
     static LocalFileDriver* m_instance;
     float m_shreshold_percent;
     short m_r_wave_voltage_threshold;
+    static QMutex m_mutex;
+    bool m_isStartSending;
 };
 
 #endif

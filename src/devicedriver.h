@@ -111,7 +111,7 @@ public slots:
     void onVerifyEcg();
 
 signals:
-    void haveDataToRead(const QVector<short> data);
+    void haveEcgDataToRead(const QVector<short> data);
     void updateBytes(int);
     void verifyEcgStatus(bool);
     void serialPortChanged();
@@ -134,7 +134,7 @@ private:
     QThread* m_thread;
 
     int             m_preLevel;
-    int             m_ampParam;
+    int             m_ecgAmp;
     int m_currentWorkMode;
     bool m_requestECGDataReplied;
     bool m_verifyECGDataReplied;

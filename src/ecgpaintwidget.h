@@ -37,6 +37,7 @@ public slots:
 
 signals:
     void updateBytes(int);
+    void ecgLevelChanged(ushort);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -66,7 +67,8 @@ private:
     int m_timeMsPerGridX;
     int m_intervalTimeMs = 1;
     int m_lastVoltage;
-    int m_ampParam;
+    ushort m_ecgAmp;
+    ushort m_ecgLevel;
 
     QPixmap m_gridPixmap;
     QPixmap m_waveformBuffer;
@@ -86,5 +88,6 @@ private:
     int m_lastEcgPointIndex;
     int m_bottomLabelOffsetX = 0;
     int m_labelIntervalPixel = 30;
+    int m_localEcgFileCount;
 };
 
