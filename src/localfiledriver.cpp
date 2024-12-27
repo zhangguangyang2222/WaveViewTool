@@ -22,8 +22,6 @@ LocalFileDriver::LocalFileDriver(const QString& filePath) : m_filePath(filePath)
     m_thread = new QThread();
     this->moveToThread(m_thread);
 
-    connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
-
     m_thread->start();
     QTimer::singleShot(100, this, &LocalFileDriver::sendEcgDataSegment);
 }
@@ -48,8 +46,6 @@ LocalFileDriver::~LocalFileDriver()
     QThread::msleep(100);
     if (m_thread)
     {
-        disconnect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
-
         if (m_thread->isRunning())
         {
             m_thread->quit();
@@ -58,6 +54,16 @@ LocalFileDriver::~LocalFileDriver()
 
         delete m_thread;
         m_thread = nullptr;
+    }
+}
+
+void LocalFileDriver::destroyInstance()
+{
+    QMutexLocker locker(&m_mutex);
+    if (m_instance)
+    {
+        delete m_instance;
+        m_instance = nullptr;
     }
 }
 

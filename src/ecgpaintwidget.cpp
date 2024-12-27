@@ -34,7 +34,11 @@ EcgPaintWidget::~EcgPaintWidget()
 {
     if (m_localFileDriver)
     {
-        delete m_localFileDriver;
+        disconnect(m_localFileDriver, &LocalFileDriver::reload, this, &EcgPaintWidget::onResetPaint);
+        disconnect(m_localFileDriver, &LocalFileDriver::haveEcgDataToRead, this, &EcgPaintWidget::onProcessEcgData);
+        disconnect(this, &EcgPaintWidget::ecgLevelChanged, m_localFileDriver, &LocalFileDriver::onSetEcgLevel);
+
+        m_localFileDriver->destroyInstance();
         m_localFileDriver = NULL;
         m_localEcgFileCount = 0;
     }

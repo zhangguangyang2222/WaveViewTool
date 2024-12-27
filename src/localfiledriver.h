@@ -15,6 +15,7 @@ class LocalFileDriver : public QObject
 public:
     static LocalFileDriver* getInstance(const QString& filePath);
     ~LocalFileDriver();
+    void destroyInstance();
     
 public slots:
     void sendEcgDataSegment();
