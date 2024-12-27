@@ -23,10 +23,9 @@ LocalFileDriver::LocalFileDriver(const QString& filePath) : m_filePath(filePath)
     this->moveToThread(m_thread);
 
     connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
-    connect(m_thread, &QThread::finished, this, &QObject::deleteLater);
 
     m_thread->start();
-    QTimer::singleShot(500, this, &LocalFileDriver::sendEcgDataSegment);
+    QTimer::singleShot(100, this, &LocalFileDriver::sendEcgDataSegment);
 }
 
 LocalFileDriver* LocalFileDriver::getInstance(const QString& filePath)
@@ -46,13 +45,20 @@ LocalFileDriver* LocalFileDriver::getInstance(const QString& filePath)
 LocalFileDriver::~LocalFileDriver()
 {
     m_isStartSending = false;
-    if (m_thread && m_thread->isRunning())
+    QThread::msleep(100);
+    if (m_thread)
     {
-        m_thread->quit();
-        m_thread->wait();
-    }
+        disconnect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
 
-    m_thread = NULL;
+        if (m_thread->isRunning())
+        {
+            m_thread->quit();
+            m_thread->wait();
+        }
+
+        delete m_thread;
+        m_thread = nullptr;
+    }
 }
 
 void LocalFileDriver::reloadFile(const QString& filePath)
@@ -61,7 +67,7 @@ void LocalFileDriver::reloadFile(const QString& filePath)
     m_isStartSending = false;
     m_realtimeVerifyRefBuffer.clear();
     emit reload();
-    QTimer::singleShot(500, this, &LocalFileDriver::sendEcgDataSegment);
+    QTimer::singleShot(100, this, &LocalFileDriver::sendEcgDataSegment);
 }
 
 void LocalFileDriver::sendEcgDataSegment()
