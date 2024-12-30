@@ -119,7 +119,7 @@ void EcgPaintWidget::dragEnterEvent(QDragEnterEvent* event)
         QList<QUrl> urlList = event->mimeData()->urls();
         QString fileName = urlList.at(0).toLocalFile();
         QString fileNameWithoutPath = QFileInfo(fileName).fileName();
-        if (fileNameWithoutPath.startsWith("ecg_data") && (fileNameWithoutPath.endsWith(".txt") || fileNameWithoutPath.endsWith(".ecg")))
+        if ((fileNameWithoutPath.startsWith("ecg_data") && fileNameWithoutPath.endsWith(".txt")) || fileNameWithoutPath.endsWith(".ecg"))
         {
             event->acceptProposedAction();
         }
