@@ -28,6 +28,7 @@ struct EcgParam
     double ecg_min_voltage;
     double ecg_max_voltage;
     int ecg_time_per_grid;
+    QString ecg_device_port_name;
 };
 
 class ParamWidget : public QDialog
@@ -39,6 +40,7 @@ public:
     static void writeECGDataToFile(const QString& fileName, const QString& str);
     static void writeECGDataToFile(const QString& fileName, const QVector<short>& ecgData);
     static bool deleteFile(const QString& fileName);
+    static void saveConfig(const QString& key, const QString& value);
 
 signals:
     void saveSwitchChanged(int);

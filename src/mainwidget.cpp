@@ -47,6 +47,7 @@ MainWidget::MainWidget(QWidget* parent)
         m_comBox->addItem(info.portName());
     }
     m_comBox->setCurrentIndex(m_comBox->count() - 1);
+    m_comBox->setCurrentText(ParamWidget::getEcgParam().ecg_device_port_name);
 
     m_connectButton = new QPushButton("连接");
     m_verifyButton = new QPushButton("校验");

@@ -96,6 +96,8 @@ void DeviceDriver::onOpenSerialPort(const QString& newPortName)
     }
 
     m_portName = newPortName;
+    ParamWidget::getEcgParam().ecg_device_port_name = newPortName;
+    ParamWidget::saveConfig("EcgParam/ecg_device_port_name", newPortName);
     resetFlag();
     qInfo("success to open serial port");
 }

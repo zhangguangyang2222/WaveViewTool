@@ -358,6 +358,18 @@ void ParamWidget::onWriteParamToFile()
     m_message = NULL;
 }
 
+void ParamWidget::saveConfig(const QString& key, const QString& value)
+{
+    static QString configFilePath = "";
+    if (configFilePath.isEmpty())
+    {
+        configFilePath = INI_CONFIG_FILENAME;
+    }
+
+    QSettings settings(configFilePath, QSettings::IniFormat);
+    settings.setValue(key, value);
+}
+
 void ParamWidget::onSetFlowSpeed(int value)
 {
     m_ecgFlowSpeedLabel->setText(QString::number(value));
@@ -406,6 +418,7 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_min_voltage = settings.value("EcgParam/ecg_min_voltage").toString().toDouble();
     s_ecgParam.ecg_max_voltage = settings.value("EcgParam/ecg_max_voltage").toString().toDouble();
     s_ecgParam.ecg_time_per_grid = settings.value("EcgParam/ecg_time_per_grid").toString().toInt();
+    s_ecgParam.ecg_device_port_name = settings.value("EcgParam/ecg_device_port_name").toString();
 
     return s_ecgParam;
 }
