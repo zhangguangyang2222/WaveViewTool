@@ -67,11 +67,6 @@ DeviceDriver::~DeviceDriver()
     }
 }
 
-void DeviceDriver::setPortName(const QString portName)
-{
-    m_portName = portName;
-}
-
 void DeviceDriver::resetFlag()
 {
     m_currentWorkMode = NONE_MODE;
@@ -81,14 +76,14 @@ void DeviceDriver::resetFlag()
     m_serialPort->clear();
 }
 
-void DeviceDriver::onOpenSerialPort()
+void DeviceDriver::onOpenSerialPort(const QString& newPortName)
 {
     if (m_serialPort->isOpen()) 
     {
         return;
     }
 
-    m_serialPort->setPortName(m_portName);
+    m_serialPort->setPortName(newPortName);
     m_serialPort->setBaudRate(QSerialPort::Baud115200, QSerialPort::AllDirections);
     m_serialPort->setDataBits(QSerialPort::Data8);
     m_serialPort->setFlowControl(QSerialPort::NoFlowControl);
@@ -100,6 +95,7 @@ void DeviceDriver::onOpenSerialPort()
         return;
     }
 
+    m_portName = newPortName;
     resetFlag();
     qInfo("success to open serial port");
 }
@@ -187,7 +183,7 @@ void DeviceDriver::onSetEcgParam(int mixEcgData)
     m_ecgAmp = (mixEcgData >> 16) & 0xffff;
     m_preLevel = mixEcgData & 0xffff;
     qInfo("startEcg enter, m_ecgAmp:%d m_preLevel:%d\n", m_ecgAmp, m_preLevel);
-    onOpenSerialPort();
+    onOpenSerialPort(m_portName);
     sendEcgLevel();
 }
 

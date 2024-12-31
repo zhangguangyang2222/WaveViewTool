@@ -25,6 +25,7 @@ public slots:
 signals:
     void startCaptureEcg();
     void stopCaptureEcg();
+    void openSerialPort(const QString&);
 
 private slots:
     void onConnectBtnClicked();

@@ -94,7 +94,6 @@ class DeviceDriver : public QObject
 public:
     DeviceDriver();
     ~DeviceDriver();
-    void setPortName(const QString portName);
 
     static short summary(QVector<short>& data, int startIndex, int endIndex);
     static void SmoothECGSignal(QVector<short>& input_ecg, QVector<short>& output_ecg, int window_size);
@@ -102,7 +101,7 @@ public:
     static int checkRwaveFromBuffer(const QVector<short>& ecg_data, QVector<short>& tmp_more_smoothed_buffer, int front_ref_buf_len, int threshold_voltage);
 
 public slots:
-    void onOpenSerialPort();
+    void onOpenSerialPort(const QString& newPortName);
     void onCloseSerialPort();
     void onStartReceive();
     void onStopReceive();

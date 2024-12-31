@@ -46,6 +46,7 @@ MainWidget::MainWidget(QWidget* parent)
     {
         m_comBox->addItem(info.portName());
     }
+    m_comBox->setCurrentIndex(m_comBox->count() - 1);
 
     m_connectButton = new QPushButton("连接");
     m_verifyButton = new QPushButton("校验");
@@ -88,7 +89,6 @@ MainWidget::MainWidget(QWidget* parent)
     vlayout->addSpacing(20);
     this->setLayout(vlayout);
 
-    connect(m_connectButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onOpenSerialPort);
     connect(m_connectButton, &QPushButton::clicked, this, &MainWidget::onConnectBtnClicked);
     connect(m_verifyButton, &QPushButton::clicked, m_ecgDriver, &DeviceDriver::onVerifyEcg);
     connect(m_verifyButton, &QPushButton::clicked, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
@@ -97,6 +97,7 @@ MainWidget::MainWidget(QWidget* parent)
     connect(m_disconnectButton, &QPushButton::clicked, this, &MainWidget::onDisconnectBtnChanged);
     connect(this, &MainWidget::stopCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onPauseDrawn);
     connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onStartDrawn);
+    connect(this, &MainWidget::openSerialPort, m_ecgDriver, &DeviceDriver::onOpenSerialPort);
     
     connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
@@ -151,11 +152,13 @@ void MainWidget::onOpenParamWidget()
 
 void MainWidget::onConnectBtnClicked()
 {
-    m_ecgDriver->setPortName(m_comBox->currentText());
     disableAllButton();
     m_verifyButton->setEnabled(true);
     m_configParamButton->setEnabled(true);
     m_disconnectButton->setEnabled(true);
+    QTimer::singleShot(200, [this]() {
+        emit openSerialPort(m_comBox->currentText());
+        });
 }
 
 void MainWidget::disableAllButton()
