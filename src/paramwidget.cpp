@@ -307,9 +307,9 @@ void ParamWidget::onResetParam()
         emit ecgVoltagePerGrid(m_ecgVoltagePerGrid->currentText());
     }
 
-    if ("0.4" != m_ecgTimePerGrid->currentText())
+    if ("100" != m_ecgTimePerGrid->currentText())
     {
-        m_ecgTimePerGrid->setCurrentText("0.4");
+        m_ecgTimePerGrid->setCurrentText("100");
         emit ecgTimePerGrid(m_ecgTimePerGrid->currentText());
     }
 
