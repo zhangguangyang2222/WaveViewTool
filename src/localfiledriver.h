@@ -19,7 +19,6 @@ public:
     
 public slots:
     void sendEcgDataSegment();
-    void onSetEcgLevel(ushort level);
 
 signals:
     void haveEcgDataToRead(const QVector<short> data);
@@ -43,8 +42,6 @@ private:
     QVector<short> m_tmpMoreSmoothedBuffer;
     const int m_frontRefBufLen = 1;
     static LocalFileDriver* m_instance;
-    float m_shreshold_percent;
-    short m_r_wave_voltage_threshold;
     static QMutex m_mutex;
     bool m_isStartSending;
 };

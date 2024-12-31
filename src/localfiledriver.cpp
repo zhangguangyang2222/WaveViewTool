@@ -18,7 +18,6 @@ LocalFileDriver::LocalFileDriver(const QString& filePath) : m_filePath(filePath)
     m_max_voltage = 0;
     m_min_voltage = 0;
     m_isStartSending = false;
-    m_shreshold_percent = 1.0f * ParamWidget::getEcgParam().ecg_sample_level / ECG_SAMPLE_TOTAL_LEVEL;
     m_thread = new QThread();
     this->moveToThread(m_thread);
 
@@ -111,7 +110,6 @@ void LocalFileDriver::sendEcgDataSegment()
     QVector<short> ecgDataSegment;
     for (int i = 0; i < m_ecgData.size(); i++)
     {
-        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents | QEventLoop::ExcludeSocketNotifiers);
         if (!m_isStartSending)
         {
             return;
@@ -128,8 +126,8 @@ void LocalFileDriver::sendEcgDataSegment()
         if (i == m_realtimeVerifyRefBufferLenth)
         {
             calMaxAndMinVoltageFromEcgData(m_realtimeVerifyRefBuffer, m_max_voltage, m_min_voltage);
-            m_r_wave_voltage_threshold = m_min_voltage + (m_max_voltage - m_min_voltage) * m_shreshold_percent;
         }
+
 #endif
         ecgDataSegment.append(m_ecgData[i]);
         if (!(i % 16))
@@ -138,7 +136,8 @@ void LocalFileDriver::sendEcgDataSegment()
             QVector<short> smoothedEcgData;
             DeviceDriver::SmoothECGSignal(ecgDataSegment, smoothedEcgData, ecgDataSegment.size());
 
-            int rTrueIndex = DeviceDriver::checkRwaveFromBuffer(smoothedEcgData, m_tmpMoreSmoothedBuffer, m_frontRefBufLen, m_r_wave_voltage_threshold);
+            float r_wave_voltage_threshold = m_min_voltage + (m_max_voltage - m_min_voltage) * 1.0 * ParamWidget::getEcgParam().ecg_sample_level / ECG_SAMPLE_TOTAL_LEVEL;
+            int rTrueIndex = DeviceDriver::checkRwaveFromBuffer(smoothedEcgData, m_tmpMoreSmoothedBuffer, m_frontRefBufLen, r_wave_voltage_threshold);
             if (0 <= rTrueIndex && rTrueIndex < ecgDataSegment.size())
             {
                 //有R波
@@ -182,10 +181,4 @@ void LocalFileDriver::calMaxAndMinVoltageFromEcgData(const QVector<short>& ecgDa
             minVoltage = ecgData[i];  // 更新最小值
         }
     }
-}
-
-void LocalFileDriver::onSetEcgLevel(ushort level)
-{
-    m_shreshold_percent = 1.0 * level / ECG_SAMPLE_TOTAL_LEVEL;
-    m_r_wave_voltage_threshold = m_min_voltage + (m_max_voltage - m_min_voltage) * m_shreshold_percent;
 }

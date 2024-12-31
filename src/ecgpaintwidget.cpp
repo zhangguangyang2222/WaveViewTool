@@ -36,7 +36,6 @@ EcgPaintWidget::~EcgPaintWidget()
     {
         disconnect(m_localFileDriver, &LocalFileDriver::reload, this, &EcgPaintWidget::onResetPaint);
         disconnect(m_localFileDriver, &LocalFileDriver::haveEcgDataToRead, this, &EcgPaintWidget::onProcessEcgData);
-        disconnect(this, &EcgPaintWidget::ecgLevelChanged, m_localFileDriver, &LocalFileDriver::onSetEcgLevel);
 
         m_localFileDriver->destroyInstance();
         m_localFileDriver = NULL;
@@ -143,7 +142,6 @@ void EcgPaintWidget::dropEvent(QDropEvent* event)
     {
         connect(m_localFileDriver, &LocalFileDriver::reload, this, &EcgPaintWidget::onResetPaint);
         connect(m_localFileDriver, &LocalFileDriver::haveEcgDataToRead, this, &EcgPaintWidget::onProcessEcgData);
-        connect(this, &EcgPaintWidget::ecgLevelChanged, m_localFileDriver, &LocalFileDriver::onSetEcgLevel);
     }
 }
 
