@@ -141,7 +141,8 @@ void LocalFileDriver::sendEcgDataSegment()
             if (0 <= rTrueIndex && rTrueIndex < ecgDataSegment.size())
             {
                 //有R波
-                ecgDataSegment[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
+                //ecgDataSegment[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
+                ecgDataSegment[rTrueIndex] ^= (1 << 14);
             }
 #else
             SingleLeadECGDeviceSettingWidget::writeECGDataToFile("./ecg_data_bak.txt", ecgDataSegment);

@@ -349,11 +349,15 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
             ecgData <<= 2;
             ecgData >>= 2;
         }
+        if (2 == max2Bit)
+        {
+            ecgData ^= (1 << 14);
+        }
         else
         {
             for (int j = i + 1; j < i + m_sampleRateValue && j < m_ecgData.size(); j++)
             {
-                if (1 == m_ecgData[j] >> 14)
+                if (1 == m_ecgData[j] >> 14 || 2 == m_ecgData[j] >> 14)
                 {
                     max2Bit = 1;
                     break;
@@ -376,7 +380,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
             waveformPainter.drawLine(x1, y1, x2, y2);
         }
 
-        if (1 == max2Bit)
+        if (1 == max2Bit || 2 == max2Bit)
         {
             waveformPainter.setPen(peakPen);
             waveformPainter.drawPoint(x2, y2 + 1);
