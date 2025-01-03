@@ -1,6 +1,8 @@
 #include <QDebug>
 #include <QFileDialog>
 #include <QPainter>
+#include <QDesktopWidget>
+#include <QApplication>
 #include "ecgpaintwidget.h"
 #include "paramwidget.h"
 
@@ -16,18 +18,16 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_paintFont.setPointSize(10);
     m_paintFont.setWeight(QFont::Bold);
     m_isPauseDrawn = false;
-    m_baseLinePosition = ECG_PAINT_RECT_HEIGHT / 2;
     EcgParam ecgParam = ParamWidget::getEcgParam();
     m_flowSpeedValue = ecgParam.ecg_flow_speed;
     m_voltageRangeValue = ecgParam.voltage_range;
-    m_viewSpanNumberValue = ecgParam.view_span_number;
     m_intervalTimeMs = m_sampleRateValue = ecgParam.sample_rate;
     m_voltageMvPerGridY = ecgParam.ecg_voltage_per_grid / (0.2f * m_voltageRangeValue);
     m_minVoltage = ecgParam.ecg_min_voltage;
     m_maxVoltage = ecgParam.ecg_max_voltage;
     m_timeMsPerGridX = ecgParam.ecg_time_per_grid;
     m_ecgAmp = ecgParam.ecg_amp_param;
-    setFixedWidth(m_viewSpanNumberValue);
+    setFixedWidth(QApplication::desktop()->screenGeometry().width() * WINDOW_SCALE_TO_SCREEN);
 }
 
 EcgPaintWidget::~EcgPaintWidget()
@@ -52,12 +52,6 @@ void EcgPaintWidget::onVoltageRangeChanged(int value)
 {
     m_voltageRangeValue = value;
     m_voltageMvPerGridY = ParamWidget::getEcgParam().ecg_voltage_per_grid / (0.2f * m_voltageRangeValue);
-    updateGrid();
-}
-
-void EcgPaintWidget::onViewSpanNumberChanged(int value)
-{
-    m_viewSpanNumberValue = value;
     updateGrid();
 }
 
@@ -181,12 +175,6 @@ void EcgPaintWidget::onSetMaxVoltage(const QString& value)
     updateGrid();
 }
 
-void EcgPaintWidget::onSetBaseLine(int value)
-{
-    m_baseLinePosition = ECG_PAINT_RECT_HEIGHT - value;
-    updateGrid();
-}
-
 void EcgPaintWidget::onUpdateDrawnBytes(int num)
 {
     m_drawnNumber += num;
@@ -215,7 +203,7 @@ void EcgPaintWidget::updateGrid()
     QPen gridPen(QColor(128, 128, 128), 0.5);
     QPen timeTickPen(QColor(255, 255, 0), 2);
 
-    int timeGridSpacing = static_cast<int>(m_timeMsPerGridX * (width * 1.0 / m_viewSpanNumberValue));
+    int timeGridSpacing = m_timeMsPerGridX;
     int x;
     for (x = timeGridSpacing; x < width; x += timeGridSpacing)
     {
@@ -385,7 +373,7 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         {
             waveformPainter.setPen(peakPen);
             waveformPainter.drawPoint(x2, y2 + 1);
-            m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex) / m_intervalTimeMs;
+            m_heartRate = 60000 / (m_ecgPointIndex - m_lastEcgPointIndex);
             m_lastEcgPointIndex = m_ecgPointIndex;
         }
 

@@ -13,13 +13,13 @@
 #define SMOOTH_ALG
 #define ECG_SAMPLE_TOTAL_LEVEL 10
 #define ECG_AMP_TOTAL_LEVEL 8
+#define WINDOW_SCALE_TO_SCREEN 0.99
 
 struct EcgParam
 {
     int ecg_flow_speed;
     int voltage_range;
     int save_switch;
-    int view_span_number;
     int sample_rate;
     int ecg_sample_level;
     int ecg_device_timer_interval;
@@ -45,7 +45,6 @@ public:
 signals:
     void saveSwitchChanged(int);
     void voltageRangeChanged(int);
-    void viewSpanNumberChanged(int);
     void flowSpeedChanged(int);
     void sampleRateChanged(int);
     void setEcgDeviceParam(int level);
@@ -57,7 +56,6 @@ signals:
 
 private slots:
     void onSetFlowSpeed(int);
-    void onSetViewSpanNumber(int);
     void onSetVoltageRange(int);
     void onWriteParamToFile();
     void onSetSaveStatus(int);
@@ -70,7 +68,6 @@ private:
     QLabel* m_ecgFlowSpeedLabel;
     QLabel* m_voltageRangeLabel;
     QLabel* m_saveSwitchLabel;
-    QLabel* m_viewSpanNumberLabel;
     QLabel* m_sampleRateLabel;
     QLabel* m_ecgSampleLevelLabel;
     QLabel* m_ecgDeviceTimerIntervalLabel;
@@ -79,7 +76,6 @@ private:
     QSlider* m_ecgFlowSpeed;
     QSlider* m_voltageRange;
     QSlider* m_saveSwitch;
-    QSlider* m_viewSpanNumber;
     QSlider* m_sampleRate;
     QComboBox* m_ecgSampleLevelComboBox;
     QComboBox* m_ecgAmpParamComboBox;

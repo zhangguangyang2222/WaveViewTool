@@ -26,12 +26,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_voltageRange->setMaximum(10);
     m_voltageRange->setValue(ecgParam.voltage_range);
 
-    m_viewSpanNumber = new QSlider(Qt::Horizontal);
-    m_viewSpanNumber->setMaximumWidth(200);
-    m_viewSpanNumber->setMinimum(1700);
-    m_viewSpanNumber->setMaximum(2000);
-    m_viewSpanNumber->setValue(ecgParam.view_span_number);
-
     m_sampleRate = new QSlider(Qt::Horizontal);
     m_sampleRate->setMaximumWidth(200);
     m_sampleRate->setMinimum(1);
@@ -47,7 +41,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_ecgFlowSpeedLabel = new QLabel(QString::number(ecgParam.ecg_flow_speed));
     m_voltageRangeLabel = new QLabel(QString::number((double)ecgParam.voltage_range * 0.2f, 'f', 1));
     m_saveSwitchLabel = new QLabel(ecgParam.save_switch ? "开" : "关");
-    m_viewSpanNumberLabel = new QLabel(QString::number(ecgParam.view_span_number));
     m_sampleRateLabel = new QLabel(QString::number(ecgParam.sample_rate, 'f', 1));
 
     m_saveParamButton = new QPushButton("保存");
@@ -157,14 +150,7 @@ ParamWidget::ParamWidget(QWidget* parent)
     QHBoxLayout* ecgMaxVoltageLayout = new QHBoxLayout();
     ecgMaxVoltageLayout->addWidget(new QLabel("最大电压(mV)："));
     ecgMaxVoltageLayout->addWidget(m_ecgMaxVoltage);
-    
     QVBoxLayout* vlayout = new QVBoxLayout();
-    //vlayout->addSpacing(30);
-    QHBoxLayout* viewSpanNumberLayout = new QHBoxLayout();
-    viewSpanNumberLayout->addWidget(new QLabel("显示数量："));
-    viewSpanNumberLayout->addWidget(m_viewSpanNumber);
-    viewSpanNumberLayout->addWidget(m_viewSpanNumberLabel);
-
     QHBoxLayout* ecgFlowSpeedLayout = new QHBoxLayout();
     ecgFlowSpeedLayout->addWidget(new QLabel("流速：    "));
     ecgFlowSpeedLayout->addWidget(m_ecgFlowSpeed);
@@ -191,7 +177,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     m_saveParamLayout->addWidget(m_resetParamButton);
     m_saveParamLayout->addWidget(m_saveParamButton);
 
-    vlayout->addLayout(viewSpanNumberLayout);
     vlayout->addLayout(ecgFlowSpeedLayout);
     vlayout->addLayout(m_voltageRangeLayout);
     vlayout->addLayout(m_sampleRateLayout);
@@ -208,7 +193,6 @@ ParamWidget::ParamWidget(QWidget* parent)
     this->setLayout(vlayout);
      
     connect(m_ecgFlowSpeed, &QSlider::valueChanged, this, &ParamWidget::onSetFlowSpeed);
-    connect(m_viewSpanNumber, &QSlider::valueChanged, this, &ParamWidget::onSetViewSpanNumber);
     connect(m_sampleRate, &QSlider::valueChanged, this, &ParamWidget::onSetSampleRate);
     connect(m_voltageRange, &QSlider::valueChanged, this, &ParamWidget::onSetVoltageRange);
     connect(m_saveSwitch, &QSlider::valueChanged, this, &ParamWidget::onSetSaveStatus);
@@ -282,16 +266,10 @@ void ParamWidget::onResetParam()
         onSetSaveStatus(0);
     }
     
-    if (1800 != m_viewSpanNumber->value())
+    if (2 != m_sampleRate->value())
     {
-        m_viewSpanNumber->setValue(1800);
-        onSetViewSpanNumber(1800);
-    }
-    
-    if (1 != m_sampleRate->value())
-    {
-        m_sampleRate->setValue(1);
-        onSetSampleRate(1);
+        m_sampleRate->setValue(2);
+        onSetSampleRate(2);
     }
 
     if ("8" != m_ecgSampleLevelComboBox->currentText() || "1" != m_ecgAmpParamComboBox->currentText())
@@ -332,7 +310,6 @@ void ParamWidget::onWriteParamToFile()
     settings.setValue("EcgParam/ecg_flow_speed", QString::number(m_ecgFlowSpeed->value()));
     settings.setValue("EcgParam/voltage_range", QString::number(m_voltageRange->value()));
     settings.setValue("EcgParam/save_switch", QString::number(m_saveSwitch->value()));
-    settings.setValue("EcgParam/view_span_number", QString::number(m_viewSpanNumber->value()));
     settings.setValue("EcgParam/sample_rate", QString::number(m_sampleRate->value()));
     settings.setValue("EcgParam/ecg_sample_level", m_ecgSampleLevelComboBox->currentText());
     settings.setValue("EcgParam/ecg_amp_param", m_ecgAmpParamComboBox->currentText());
@@ -376,12 +353,6 @@ void ParamWidget::onSetFlowSpeed(int value)
     emit flowSpeedChanged(value);
 }
 
-void ParamWidget::onSetViewSpanNumber(int value)
-{
-    m_viewSpanNumberLabel->setText(QString::number(value));
-    emit viewSpanNumberChanged(value);
-}
-
 void ParamWidget::onSetVoltageRange(int value)
 {
     m_voltageRangeLabel->setText(QString::number((double)value*0.2f, 'f', 1));
@@ -409,7 +380,6 @@ EcgParam& ParamWidget::getEcgParam()
     s_ecgParam.ecg_flow_speed = settings.value("EcgParam/ecg_flow_speed").toString().toInt();
     s_ecgParam.voltage_range = settings.value("EcgParam/voltage_range").toString().toInt();
     s_ecgParam.save_switch = settings.value("EcgParam/save_switch").toString().toInt();
-    s_ecgParam.view_span_number = settings.value("EcgParam/view_span_number").toString().toInt();
     s_ecgParam.sample_rate = settings.value("EcgParam/sample_rate").toString().toInt();
     s_ecgParam.ecg_sample_level = settings.value("EcgParam/ecg_sample_level").toString().toInt();
     s_ecgParam.ecg_device_timer_interval = settings.value("EcgParam/ecg_device_timer_interval").toString().toInt();

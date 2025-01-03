@@ -22,7 +22,6 @@ public slots:
     void onProcessEcgData(const QVector<short> data);
     void onResetPaint();
     void onVoltageRangeChanged(int);
-    void onViewSpanNumberChanged(int);
     void onFlowSpeedChanged(int);
     void onSampleRateChanged(int);
     void onSetVoltageMvPerGridY(const QString&);
@@ -31,7 +30,6 @@ public slots:
     void onSetTimeMsPerGridX(const QString&);
     void onPauseDrawn();
     void onStartDrawn();
-    void onSetBaseLine(int);
     void onUpdateDrawnBytes(int);
     void onSetEcgAmpParam(int);
 
@@ -57,7 +55,6 @@ private:
     int m_lastDrawnY;
 
     int m_voltageRangeValue;
-    int m_viewSpanNumberValue;
     int m_flowSpeedValue;
     int m_sampleRateValue;
 
@@ -76,7 +73,6 @@ private:
     QPixmap m_baselineBuffer;
 
     bool m_isPauseDrawn;
-    int m_baseLinePosition;
 
     QFont m_paintFont;
     double m_scaleFactor;

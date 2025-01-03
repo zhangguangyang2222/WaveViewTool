@@ -52,7 +52,6 @@ private:
     EcgPaintWidget* m_ecgPaintWidget;
     ParamWidget* m_paramWidget;
     QLabel* m_receiveNumberLabel;
-    QSlider* m_baseLineSlider;
     int m_receiveNumber;
     bool m_deviceReplied;
 };

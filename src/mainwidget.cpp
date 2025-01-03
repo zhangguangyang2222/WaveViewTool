@@ -15,29 +15,12 @@ MainWidget::MainWidget(QWidget* parent)
     m_ecgDriver = new DeviceDriver();
 
     QRect screenGeometry = QApplication::desktop()->screenGeometry();
-    this->resize(ParamWidget::getEcgParam().view_span_number + 60, screenGeometry.height() * 0.8);
+    this->resize(QApplication::desktop()->screenGeometry().width() * WINDOW_SCALE_TO_SCREEN, screenGeometry.height() * 0.8);
     this->move((screenGeometry.width() - this->width()) / 2, (screenGeometry.height() - this->height()) / 2 - 80);
 
-    setFixedWidth(ParamWidget::getEcgParam().view_span_number + 60);
+    setFixedWidth(QApplication::desktop()->screenGeometry().width() * WINDOW_SCALE_TO_SCREEN);
 
     m_ecgPaintWidget = new EcgPaintWidget();
-    m_baseLineSlider = new QSlider(Qt::Vertical);
-    m_baseLineSlider->setMinimum(1);
-    m_baseLineSlider->setMaximum(ECG_PAINT_RECT_HEIGHT);
-    m_baseLineSlider->setValue(ECG_PAINT_RECT_HEIGHT / 2);
-    m_baseLineSlider->setStyleSheet(
-        "QSlider::groove:vertical {"
-        "    background: rgb(0, 147, 73);"
-        "    width: 12px;"
-        "}"
-        "QSlider::handle:vertical {"
-        "    background: yellow;"
-        "    border: 1px solid #5c5c5c;"
-        "    height: 20px;"
-        "    margin: -5px 0;"
-        "    border-radius: 3px;"
-        "}"
-    );
 
     m_comBox = new QComboBox(this);
     m_comBox->setFixedSize(70, 20);
@@ -76,12 +59,12 @@ MainWidget::MainWidget(QWidget* parent)
 
     QHBoxLayout* ecgLayout = new QHBoxLayout();
     m_ecgPaintWidget->setFixedHeight(ECG_PAINT_RECT_HEIGHT);
-    m_baseLineSlider->setFixedHeight(ECG_PAINT_RECT_HEIGHT + 10);
-    ecgLayout->addWidget(m_baseLineSlider, 1);
     ecgLayout->addWidget(m_ecgPaintWidget, 1000);
-    ecgLayout->addStretch();
 
     QVBoxLayout* vlayout = new QVBoxLayout();
+    vlayout->setContentsMargins(0, 0, 0, 0);
+    vlayout->setSpacing(0);
+
     vlayout->addLayout(ecgLayout);
     vlayout->addSpacing(20);
     vlayout->addLayout(labelLayout);
@@ -100,7 +83,6 @@ MainWidget::MainWidget(QWidget* parent)
     connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onStartDrawn);
     connect(this, &MainWidget::openSerialPort, m_ecgDriver, &DeviceDriver::onOpenSerialPort);
     
-    connect(m_baseLineSlider, &QSlider::valueChanged, m_ecgPaintWidget, &EcgPaintWidget::onSetBaseLine);
     connect(m_configParamButton, &QPushButton::clicked, this, &MainWidget::onOpenParamWidget);
 
     connect(this, &MainWidget::startCaptureEcg, m_ecgDriver, &DeviceDriver::onStartReceive);
@@ -137,7 +119,6 @@ void MainWidget::onOpenParamWidget()
         connect(m_paramWidget, &ParamWidget::saveSwitchChanged, m_ecgDriver, &DeviceDriver::onSetSaveStatus);
         connect(m_paramWidget, &ParamWidget::setEcgDeviceParam, m_ecgDriver, &DeviceDriver::onSetEcgParam);
         connect(m_paramWidget, &ParamWidget::voltageRangeChanged, m_ecgPaintWidget, &EcgPaintWidget::onVoltageRangeChanged);
-        connect(m_paramWidget, &ParamWidget::viewSpanNumberChanged, m_ecgPaintWidget, &EcgPaintWidget::onViewSpanNumberChanged);
         connect(m_paramWidget, &ParamWidget::sampleRateChanged, m_ecgPaintWidget, &EcgPaintWidget::onSampleRateChanged);
         connect(m_paramWidget, &ParamWidget::flowSpeedChanged, m_ecgPaintWidget, &EcgPaintWidget::onFlowSpeedChanged);
         connect(m_paramWidget, &ParamWidget::finished, [this]() {m_paramWidget = NULL; });
