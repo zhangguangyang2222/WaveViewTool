@@ -26,6 +26,8 @@ signals:
     void startCaptureEcg();
     void stopCaptureEcg();
     void openSerialPort(const QString&);
+    void startSegment(const QString&);
+    void stopSegment(const QString&);
 
 private slots:
     void onConnectBtnClicked();
@@ -34,7 +36,8 @@ private slots:
     void onStartVerifyEcg();
     void execMsgDialog(const QString& text);
     void onSerialPortChanged();
-     
+    void onSegmentBtnChanged();
+
 private:
     void disableAllButton();
     void onDisconnectBtnChanged();
@@ -48,6 +51,7 @@ private:
     QPushButton* m_connectButton;
     QPushButton* m_disconnectButton;
     QPushButton* m_configParamButton;
+    QPushButton* m_startSegmentButton;
     QComboBox* m_comBox;
     EcgPaintWidget* m_ecgPaintWidget;
     ParamWidget* m_paramWidget;

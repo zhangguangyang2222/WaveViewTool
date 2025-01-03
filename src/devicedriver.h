@@ -150,5 +150,6 @@ private:
 
     short m_r_wave_voltage_threshold;
     float m_shreshold_percent;
+    QString m_startTimeString;
 };
 

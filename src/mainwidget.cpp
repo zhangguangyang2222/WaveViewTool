@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QTimer>
+#include <QDateTime>
 #include "mainwidget.h"
 
 MainWidget::MainWidget(QWidget* parent)
@@ -37,11 +38,13 @@ MainWidget::MainWidget(QWidget* parent)
     m_disconnectButton = new QPushButton("断开");
     m_startCaptureEcg = new QPushButton("开始采集");
     m_configParamButton = new QPushButton("参数配置");
+    m_startSegmentButton = new QPushButton("开始截取");
 
     m_startCaptureEcg->setObjectName("开始采集");
-
+    m_startSegmentButton->setObjectName("开始截取");
     disableAllButton();
     m_connectButton->setEnabled(true);
+    m_startSegmentButton->setEnabled(true);
 
     QVBoxLayout* labelLayout = new QVBoxLayout();
     m_receiveNumberLabel = new QLabel();
@@ -55,6 +58,7 @@ MainWidget::MainWidget(QWidget* parent)
     hLayout->addWidget(m_startCaptureEcg);
     hLayout->addWidget(m_disconnectButton);
     hLayout->addWidget(m_configParamButton);
+    hLayout->addWidget(m_startSegmentButton);
     hLayout->addStretch();
 
     QHBoxLayout* ecgLayout = new QHBoxLayout();
@@ -89,6 +93,10 @@ MainWidget::MainWidget(QWidget* parent)
     connect(this, &MainWidget::stopCaptureEcg, m_ecgDriver, &DeviceDriver::onStopReceive);
     connect(this, &MainWidget::startCaptureEcg, m_ecgPaintWidget, &EcgPaintWidget::onResetPaint);
     connect(m_startCaptureEcg, &QPushButton::clicked, this, &MainWidget::onCaptureBtnChanged);
+
+    connect(m_startSegmentButton, &QPushButton::clicked, this, &MainWidget::onSegmentBtnChanged);
+    connect(this, &MainWidget::startSegment, m_ecgPaintWidget, &EcgPaintWidget::onStartSegment);
+    connect(this, &MainWidget::stopSegment, m_ecgPaintWidget, &EcgPaintWidget::onStopSegment);
 
     connect(m_ecgDriver, &DeviceDriver::haveEcgDataToRead, m_ecgPaintWidget, &EcgPaintWidget::onProcessEcgData);
     connect(m_ecgDriver, &DeviceDriver::updateBytes, this, &MainWidget::onUpdateReceiveNumber);
@@ -150,6 +158,7 @@ void MainWidget::disableAllButton()
     m_configParamButton->setEnabled(false);
     m_startCaptureEcg->setEnabled(false);
     m_disconnectButton->setEnabled(false);
+    m_startSegmentButton->setEnabled(false);
 }
 
 void MainWidget::onUpdateReceiveNumber(int num)
@@ -157,6 +166,27 @@ void MainWidget::onUpdateReceiveNumber(int num)
     m_receiveNumber += num;
     m_receiveNumberLabel->setText("     接收数量：" + QString::number(m_receiveNumber));
     m_deviceReplied = true;
+}
+
+void MainWidget::onSegmentBtnChanged()
+{
+    QPushButton* button = qobject_cast<QPushButton*>(sender());
+    if ("开始截取" == button->objectName())
+    {
+        m_startSegmentButton->setText("停止截取");
+        m_startSegmentButton->setObjectName("停止截取");
+        m_startSegmentButton->setEnabled(true);
+        QString startTimeString = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss_zzz");
+        emit startSegment(startTimeString);
+    }
+    else
+    {
+        m_startSegmentButton->setText("开始截取");
+        m_startSegmentButton->setObjectName("开始截取");
+        m_startSegmentButton->setEnabled(true);
+        QString endTimeString = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss_zzz");
+        emit stopSegment(endTimeString);
+    }
 }
 
 void MainWidget::onCaptureBtnChanged()
@@ -169,6 +199,7 @@ void MainWidget::onCaptureBtnChanged()
         m_startCaptureEcg->setText("停止采集");
         m_startCaptureEcg->setObjectName("停止采集");
         m_startCaptureEcg->setEnabled(true);
+        m_startSegmentButton->setEnabled(true);
         m_deviceReplied = false;
         emit startCaptureEcg();
     }

@@ -13,7 +13,9 @@ EcgPaintWidget::EcgPaintWidget(QWidget* parent)
     m_heartRate = 0;
     m_ecgPointIndex = m_lastEcgPointIndex = 0;
     m_localEcgFileCount = 0;
+    m_isStartSegment = false;
     m_localFileDriver = NULL;
+    m_segmentFile.setFileName("");
     m_paintFont = font();
     m_paintFont.setPointSize(10);
     m_paintFont.setWeight(QFont::Bold);
@@ -188,6 +190,18 @@ void EcgPaintWidget::onSetEcgAmpParam(int mixEcgData)
     emit ecgLevelChanged(m_ecgLevel);
 }
 
+void EcgPaintWidget::onStartSegment(const QString& startTimeString)
+{
+    m_isStartSegment = true;
+    m_startSegmentTime = startTimeString;
+}
+
+void EcgPaintWidget::onStopSegment(const QString& stopTimeString)
+{
+    m_isStartSegment = false;
+    m_stopSegmentTime = stopTimeString;
+}
+
 void EcgPaintWidget::updateGrid()
 {
     m_gridPixmap = QPixmap(this->size());
@@ -353,6 +367,32 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
                 }
             }
         }
+
+        if (m_isStartSegment)
+        {
+            if (m_segmentFile.fileName().isEmpty())
+            {
+                QString filePath = QString(RESOURCE_DATA_DIR) + "segment_" + m_startSegmentTime + ".ecg";
+                m_segmentFile.setFileName(filePath);
+                if (!m_segmentFile.open(QIODevice::Append | QIODevice::WriteOnly))
+                {
+                    return;
+                }
+                m_out.setDevice(&m_segmentFile);
+            }
+
+            m_out << ecgData << "\n";
+        }
+        else
+        {
+            if (!m_segmentFile.fileName().isEmpty())
+            {
+                m_out.flush();
+                m_segmentFile.close();
+                m_segmentFile.setFileName("");
+            }
+        }
+
         double voltage = ecgData / 1000.0f;
         int y1 = m_lastDrawnY;
         int y2 = static_cast<int>(height - ((voltage - m_minVoltage) * m_voltageRangeValue * 0.2) * m_scaleFactor);

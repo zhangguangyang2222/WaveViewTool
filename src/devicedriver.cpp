@@ -104,6 +104,7 @@ void DeviceDriver::onOpenSerialPort(const QString& newPortName)
 
 void DeviceDriver::onStartReceive()
 {
+    m_startTimeString = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss_zzz");
     m_ecgIndex = m_lastCaptureIndex = 0;
     m_ecgData.clear();
     m_realtimeVerifyRefBuffer.clear();
@@ -373,7 +374,8 @@ void DeviceDriver::readData()
 
                         if (m_saveStatus)
                         {
-                            ParamWidget::writeECGDataToFile("./ecg_data.txt", m_ecgData);
+                            QString filePath = QString(RESOURCE_DATA_DIR) + "all_" + m_startTimeString + ".ecg";
+                            ParamWidget::writeECGDataToFile(filePath, m_ecgData);
                         }
                         m_ecgData.clear();
                     }

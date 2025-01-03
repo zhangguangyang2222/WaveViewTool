@@ -8,7 +8,8 @@
 #include <QComboBox>
 #include <QLineEdit>
 
-#define INI_CONFIG_FILENAME "./resource/config/clientcpp.ini"
+#define RESOURCE_DATA_DIR "./resource/data/"
+#define RESOURCE_CONFIG_PATH "./resource/config/clientcpp.ini"
 #define VOLTAGE_THRESHOLD 400
 #define SMOOTH_ALG
 #define ECG_SAMPLE_TOTAL_LEVEL 10

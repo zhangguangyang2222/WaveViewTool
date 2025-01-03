@@ -306,7 +306,7 @@ void ParamWidget::onResetParam()
 
 void ParamWidget::onWriteParamToFile()
 {
-    QSettings settings(INI_CONFIG_FILENAME, QSettings::IniFormat);
+    QSettings settings(RESOURCE_CONFIG_PATH, QSettings::IniFormat);
     settings.setValue("EcgParam/ecg_flow_speed", QString::number(m_ecgFlowSpeed->value()));
     settings.setValue("EcgParam/voltage_range", QString::number(m_voltageRange->value()));
     settings.setValue("EcgParam/save_switch", QString::number(m_saveSwitch->value()));
@@ -340,7 +340,7 @@ void ParamWidget::saveConfig(const QString& key, const QString& value)
     static QString configFilePath = "";
     if (configFilePath.isEmpty())
     {
-        configFilePath = INI_CONFIG_FILENAME;
+        configFilePath = RESOURCE_CONFIG_PATH;
     }
 
     QSettings settings(configFilePath, QSettings::IniFormat);
@@ -376,7 +376,7 @@ void ParamWidget::onSetSaveStatus(int value)
 EcgParam ParamWidget::s_ecgParam;
 EcgParam& ParamWidget::getEcgParam()
 {
-    QSettings settings(INI_CONFIG_FILENAME, QSettings::IniFormat);
+    QSettings settings(RESOURCE_CONFIG_PATH, QSettings::IniFormat);
     s_ecgParam.ecg_flow_speed = settings.value("EcgParam/ecg_flow_speed").toString().toInt();
     s_ecgParam.voltage_range = settings.value("EcgParam/voltage_range").toString().toInt();
     s_ecgParam.save_switch = settings.value("EcgParam/save_switch").toString().toInt();

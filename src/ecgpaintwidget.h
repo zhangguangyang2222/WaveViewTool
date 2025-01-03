@@ -5,6 +5,8 @@
 #include <QDropEvent>
 #include <QMimeData>
 #include <QMutexLocker>
+#include <QFile>
+#include <QTextStream>
 #include "devicedriver.h"
 #include "localfiledriver.h"
 
@@ -32,6 +34,8 @@ public slots:
     void onStartDrawn();
     void onUpdateDrawnBytes(int);
     void onSetEcgAmpParam(int);
+    void onStartSegment(const QString&);
+    void onStopSegment(const QString&);
 
 signals:
     void updateBytes(int);
@@ -85,5 +89,10 @@ private:
     int m_bottomLabelOffsetX = 0;
     int m_labelIntervalPixel = 30;
     int m_localEcgFileCount;
+    bool m_isStartSegment;
+    QString m_startSegmentTime;
+    QString m_stopSegmentTime;
+    QFile m_segmentFile;
+    QTextStream m_out;
 };
 
