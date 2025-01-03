@@ -342,14 +342,15 @@ void EcgPaintWidget::paintEvent(QPaintEvent* event)
         }
         m_ecgPointIndex += m_sampleRateValue;
         short ecgData = m_ecgData[i];
+        unsigned short unsignedEcgData = static_cast<unsigned short>(ecgData);
+        char max2Bit = (unsignedEcgData >> 14) & 0x3;
 
-        char max2Bit = ecgData >> 14;
         if (1 == max2Bit)
         {
             ecgData <<= 2;
             ecgData >>= 2;
         }
-        if (2 == max2Bit)
+        else if (2 == max2Bit)
         {
             ecgData ^= (1 << 14);
         }
