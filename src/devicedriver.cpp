@@ -564,7 +564,7 @@ int DeviceDriver::checkRwaveFromBuffer(const QVector<short>& ecg_data, QVector<s
     int rIndex = checkIndexForRwave(tmp_more_smoothed_buffer, front_ref_buf_len, threshold_voltage);
 
     if (rIndex >= front_ref_buf_len && \
-        rIndex - front_ref_buf_len < ecg_data.size() && ecg_data[rIndex - front_ref_buf_len] > 0)
+        rIndex - front_ref_buf_len < ecg_data.size())
     {
         return rIndex - front_ref_buf_len;
     }
