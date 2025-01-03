@@ -365,7 +365,7 @@ void DeviceDriver::readData()
                         if (0 <= rTrueIndex && rTrueIndex < m_ecgData.size())
                         {
                             //有R波
-                            m_ecgData[rTrueIndex] |= (1 << 14); //第15位bit置1以标识R波
+                            m_ecgData[rTrueIndex] ^= (1 << 14);
                         }
 
                         emit haveEcgDataToRead(m_ecgData);
