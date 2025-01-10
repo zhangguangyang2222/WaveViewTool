@@ -93,7 +93,7 @@ void EcgPaintWidget::onStartDrawn()
     m_isPauseDrawn = false;
 }
 
-void EcgPaintWidget::onProcessEcgData(const QVector<short> data)
+void EcgPaintWidget::onProcessEcgData(const QVector<short>& data)
 {
     if (data.size() > 0)
     {

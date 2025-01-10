@@ -110,7 +110,7 @@ public slots:
     void onVerifyEcg();
 
 signals:
-    void haveEcgDataToRead(const QVector<short> data);
+    void haveEcgDataToRead(const QVector<short>& data);
     void updateBytes(int);
     void verifyEcgStatus(bool);
     void serialPortChanged();

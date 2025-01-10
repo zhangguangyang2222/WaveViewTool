@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QThread>
 #include <QMutex>
+#include <QTimer>
 
 //#define REMOVE_RED_POINT
 
@@ -18,12 +19,16 @@ public:
     void destroyInstance();
     
 public slots:
-    void sendEcgDataSegment();
+    void onLoadEcgFile();
 
 signals:
-    void haveEcgDataToRead(const QVector<short> data);
+    void haveEcgDataToRead(const QVector<short>& data);
     void updateBytes(int);
     void reload();
+    void stopTimer();
+
+private slots:
+    void onTimeout();
 
 private:
     explicit LocalFileDriver(const QString& filePath);
@@ -34,7 +39,6 @@ private:
 
     QString m_filePath;
     QThread* m_thread;
-    QVector<short> m_ecgData;
     short m_max_voltage;
     short m_min_voltage;
     const int m_realtimeVerifyRefBufferLenth = 2048;
@@ -43,7 +47,10 @@ private:
     const int m_frontRefBufLen = 1;
     static LocalFileDriver* m_instance;
     static QMutex m_mutex;
-    bool m_isStartSending;
+    QTimer* m_timer;
+    QVector<short> m_ecgData;
+    unsigned int m_readIndex;
+    QMutex m_ecgDataMutex;
 };
 
 #endif

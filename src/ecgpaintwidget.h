@@ -21,7 +21,7 @@ public:
     ~EcgPaintWidget();
 
 public slots:
-    void onProcessEcgData(const QVector<short> data);
+    void onProcessEcgData(const QVector<short>& data);
     void onResetPaint();
     void onVoltageRangeChanged(int);
     void onFlowSpeedChanged(int);
